@@ -37,6 +37,11 @@ div,img {{position:absolute;object-fit:contain;white-space:pre-wrap;overflow-wra
             else:
                 body.append(f'<img id="{key}" style="{box}" src="{image_url(assets / el.asset)}">')
         elif el.type == "rect":
+            if el.contour:
+                vertices = ",".join(f"{100*x:.4f}% {100*y:.4f}%" for x,y in el.contour)
+                box += f";clip-path:polygon({vertices})"
+            if el.opacity < 1:
+                box += f";opacity:{el.opacity}"
             fill = el.fill
             if el.fade_from:
                 target = {"left": "right", "right": "left", "top": "bottom", "bottom": "top"}[

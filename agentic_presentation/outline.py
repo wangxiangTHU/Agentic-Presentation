@@ -40,6 +40,11 @@ def parse_outline(text):
             if "source_note" in row:
                 fail("每页只能有一个来源说明")
             row["source_note"] = s[1:].strip()
+        elif s.startswith("章节 "):
+            if "number" in c:
+                fail("每页只能指定一个章节编号")
+            c["number"] = s[3:].strip()
+            row["tags"] = ["章节"]
         elif s.startswith("图表 "):
             parts = [p.strip() for p in s[3:].split("|")]
             if len(parts) != 2 or "charts" in c:

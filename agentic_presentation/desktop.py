@@ -13,6 +13,8 @@ from PIL import Image, ImageTk
 
 from .auto import generate
 from .outline import parse_outline
+from .references import catalog, ingest, lookup
+from .tools.academy import palette
 from .tools.automatic import Story
 
 PAPER = "#F5F5F2"
@@ -21,7 +23,7 @@ SUB = "#586368"
 BLUE = "#1646B9"
 FACE = "Microsoft YaHei"
 THEMES = {
-    "跟随图片": "auto",
+    "自动配色": "auto",
     "咨询蓝": "cobalt",
     "暖纸": "paper",
     "朱红": "vermilion",
@@ -118,6 +120,17 @@ class Studio:
             b = self.button(tools, name, fn)
             b.pack(side="left", padx=(0, 6))
             self.editable.append(b)
+        self.bank = self.home / "runs" / "library.json"
+        self.styles = ttk.Combobox(left, state="readonly", font=(FACE, 10))
+        self.styles.pack(fill="x", pady=(0, 8), ipady=4)
+        self.styles.bind("<<ComboboxSelected>>", self.browse_styles)
+        self.load_library()
+        self.inspect_style = False
+        self.example_pos = 0
+        for name, fn in [("导入参考图", self.import_refs), ("学术示例", self.example_academic)]:
+            b = self.button(header, name, fn)
+            b.pack(side="right", padx=(0, 8))
+            self.editable.append(b)
         self.folder = self.label(left, "", 9, fg=SUB, anchor="w")
         self.folder.pack(fill="x", pady=(0, 8))
         self.input = ScrolledText(
@@ -169,6 +182,73 @@ class Studio:
         self.sample()
         window.after(120, self.poll)
 
+    def load_library(self):
+        self.choices = {"自动构图": (None, None)}
+        for r in catalog():
+            self.choices[r["id"] + "   " + r["label"] + "  ·  " + r["tags"][0]] = (r["id"], None)
+        if self.bank.is_file():
+            records = json.loads(self.bank.read_text(encoding="utf8"))["records"]
+            for r in records:
+                if r.get("status") == "review":
+                    name = "近似 " + r["match"] + "  ·  " + r["file"] + "  " + r["sha256"][:6]
+                    self.choices[name] = (r["match"], r["stats"])
+        self.styles.configure(values=list(self.choices))
+        self.styles.current(0)
+
+    def import_refs(self):
+        names = filedialog.askopenfilenames(
+            title="选择参考长图或单页", filetypes=[("图片", "*.jpg *.jpeg *.png")]
+        )
+        if not names:
+            return
+        try:
+            from datetime import datetime
+            from hashlib import file_digest
+
+            changed = ingest(
+                [Path(n) for n in names], self.bank, datetime.now().isoformat(timespec="seconds")
+            )
+            self.load_library()
+            with open(names[0], "rb") as f:
+                h = file_digest(f, "sha256").hexdigest()
+            record = next(
+                r
+                for r in json.loads(self.bank.read_text(encoding="utf8"))["records"]
+                if r["sha256"] == h
+            )
+            idx = next(
+                i
+                for i, (key, data) in enumerate(self.choices.values())
+                if key == record["match"]
+                and (data == record["stats"] if record["status"] == "review" else data is None)
+            )
+            self.styles.current(idx)
+            self.select.current(0)
+            self.browse_styles()
+            self.status["text"] = (
+                f"本次新增 {changed} 张，按内容去重。新构图为近似匹配，请核对预览。"
+            )
+        except (ValueError, OSError, KeyError, Image.DecompressionBombError) as exc:
+            messagebox.showerror("导入失败", str(exc))
+
+    def example_academic(self):
+        path = self.home / "samples" / "academy.md"
+        if not path.is_file():
+            messagebox.showerror("读取失败", "未找到 samples/academy.md")
+            return
+        self.set_input(path.read_text(encoding="utf8"), path.parent)
+        self.styles.current(2)
+        self.select.current(0)
+        self.browse_styles()
+
+    def browse_styles(self, event=None):
+        self.example_pos = 0
+        self.inspect_style = self.styles.current() > 0
+        if not self.inspect_style and not self.path:
+            self.caption["text"] = "生成预览"
+            self.details["text"] = ""
+        self.show()
+
     def example_path(self):
         return self.home / "samples" / "night.md"
 
@@ -179,6 +259,8 @@ class Studio:
             src.parent if src.exists() else self.home,
         )
         self.select.current(0)
+        self.styles.current(0)
+        self.browse_styles()
 
     def set_input(self, text, assets):
         self.input.delete("1.0", "end")
@@ -206,7 +288,7 @@ class Studio:
     def help(self):
         messagebox.showinfo(
             "输入格式",
-            "每页以 # 标题 开始，下一行填写正文。\n> 眉题    @ 来源    ![](图片名.jpg)   各占一行。\n\n并列要点用 - 标题 | 内容\n有序步骤用 1. 标题 | 内容\n指标用 - 名称 | 数值 | 说明\n图表先写 图表 名称 | 单位，再逐行写 - 标签 | 数值\n\n三栏标题最多 10 字，每栏正文最多 40 字。\n图片放在所选目录，使用本地 PNG 或 JPEG。\n也可打开结构化 JSON，输入区可直接编辑。",
+            "每页以 # 标题 开始，下一行填写正文。章节过渡页另起一行写「章节 01」。\n> 眉题    @ 来源    ![](图片名.jpg)   各占一行。\n\n并列要点用 - 标题 | 内容\n有序步骤用 1. 标题 | 内容\n指标用 - 名称 | 数值 | 说明\n图表先写 图表 名称 | 单位，再逐行写 - 标签 | 数值\n\n三栏标题最多 10 字，每栏正文最多 40 字。\n图片放在所选目录，使用本地 PNG 或 JPEG。\n也可打开结构化 JSON，输入区可直接编辑。",
         )
 
     def start(self):
@@ -219,6 +301,11 @@ class Studio:
                 story = Story.model_validate(obj if isinstance(obj, dict) else {"pages": obj})
             else:
                 story = parse_outline(text)
+            style, stats = self.choices[self.styles.get()]
+            if style:
+                story.style = style
+                if stats and story.theme == "auto":
+                    story.theme = palette({**lookup(style), "stats": stats})
             theme = THEMES[self.select.get()]
             if theme != "auto":
                 story.theme = theme
@@ -228,6 +315,7 @@ class Studio:
         assets = self.assets
         self.path = None
         self.position = 0
+        self.inspect_style = False
         self.running = True
         self.show()
         self.caption["text"] = f"正在处理 {len(story.pages)} 页"
@@ -235,7 +323,7 @@ class Studio:
             "正在比较候选版式。渲染时会检查文字溢出、颜色对比度及相邻页面相似度。"
         )
         self.progress.start(16)
-        for b in [self.input, *self.editable, self.submit, self.export, self.select]:
+        for b in [self.input, *self.editable, self.submit, self.export, self.select, self.styles]:
             b["state"] = "disabled"
 
         def run():
@@ -263,6 +351,7 @@ class Studio:
             for b in [self.input, *self.editable, self.submit]:
                 b["state"] = "normal"
             self.select["state"] = "readonly"
+            self.styles["state"] = "readonly"
             if state == "error":
                 self.status["text"] = "本次未能完成，原文件保留。"
                 self.caption["text"] = "请检查输入"
@@ -282,7 +371,10 @@ class Studio:
         self.window.after(120, self.poll)
 
     def move(self, d):
-        if self.path:
+        if self.inspect_style:
+            self.example_pos = (self.example_pos + d) % 4
+            self.show()
+        elif self.path:
             self.position = (self.position + d) % len(self.results["pages"])
             self.show()
 
@@ -290,6 +382,31 @@ class Studio:
         box = self.preview
         w, h = box.winfo_width(), box.winfo_height()
         box.delete("all")
+        if self.inspect_style:
+            style, stats = self.choices[self.styles.get()]
+            entry = lookup(style)
+            part = [1, 3, 4, 8][self.example_pos]
+            name = ["封面", "章节", "图表", "流程"][self.example_pos]
+            file = self.home / "previews" / f"{style}-{part}.jpg"
+            self.caption["text"] = f"构图示例    {entry['label']}    /    {name}"
+            self.details["text"] = (
+                entry["note"]
+                + "。"
+                + (
+                    "新参考图的颜色将在生成时应用，构图为近似匹配。"
+                    if stats
+                    else "可翻页查看四种页面。"
+                )
+                + "\n下方选择配色后，点击自动排版生成自己的内容。"
+            )
+            if file.is_file():
+                with Image.open(file) as pic:
+                    pic.thumbnail((max(1, w - 8), max(1, h - 8)), Image.Resampling.LANCZOS)
+                    self.photo = ImageTk.PhotoImage(pic)
+                box.create_image(w / 2, h / 2, image=self.photo)
+            else:
+                box.create_text(w / 2, h / 2, text=entry["note"], fill=SUB, font=(FACE, 12))
+            return
         if not self.path:
             box.create_text(
                 w / 2,
@@ -316,7 +433,7 @@ class Studio:
         )
         self.details["wraplength"] = max(200, w - 12)
         self.details["text"] = (
-            MODES[page["selected"]]
+            MODES.get(page["selected"], page["selected"])
             + f"    ·    {len(page['trials'])} 个候选\n"
             + "    ".join(trial["reasons"])
         )

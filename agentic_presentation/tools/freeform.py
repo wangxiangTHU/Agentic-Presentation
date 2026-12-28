@@ -48,6 +48,8 @@ def ground(layer: Frame, previous: list[SlideElement], base: str) -> str | None:
         if (
             below.type == "rect"
             and not below.fade_from
+            and not below.contour
+            and below.opacity == 1
             and below.x <= layer.x
             and below.y <= layer.y
             and below.x + below.width + 1e-6 >= layer.x + layer.width
@@ -93,6 +95,8 @@ def compile_canvas(plan: PagePlan, spec: Task) -> SlideIR:
                     type="rect",
                     role="surface",
                     fill=paint(t, f.fill),
+                    contour=f.contour,
+                    opacity=f.opacity,
                     fade_from=f.fade_from,
                     strength=f.strength,
                     radius=min(f.radius, f.width / 2, f.height / 2),

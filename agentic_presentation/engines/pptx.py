@@ -19,6 +19,28 @@ def _rgb(value: str) -> RGBColor:
     return RGBColor.from_string(value.removeprefix("#"))
 
 
+def _contour(shape, points):
+    """Closed editable path with the same normalized vertices as CSS clip-path."""
+    props = shape._element.spPr
+    node = OxmlElement("a:custGeom")
+    for tag in ("avLst", "gdLst", "ahLst", "cxnLst", "rect", "pathLst"):
+        node.append(OxmlElement(f"a:{tag}"))
+    node[-2].attrib.update({"l": "l", "t": "t", "r": "r", "b": "b"})
+    path = OxmlElement("a:path")
+    path.set("w", "100000")
+    path.set("h", "100000")
+    node[-1].append(path)
+    for i, (x, y) in enumerate(points):
+        command = OxmlElement("a:lnTo" if i else "a:moveTo")
+        pt = OxmlElement("a:pt")
+        pt.set("x", str(round(x * 100000)))
+        pt.set("y", str(round(y * 100000)))
+        command.append(pt)
+        path.append(command)
+    path.append(OxmlElement("a:close"))
+    props.replace(props.prstGeom, node)
+
+
 def _shade(shape, item):
     # An editable native linear fill, preserving the full picture below it.
     fill = OxmlElement("a:gradFill")
@@ -30,7 +52,7 @@ def _shade(shape, item):
         color = OxmlElement("a:srgbClr")
         color.set("val", item.fill[1:])
         alpha = OxmlElement("a:alpha")
-        alpha.set("val", str(round(weight * item.strength * 100000)))
+        alpha.set("val", str(round(weight * item.strength * item.opacity * 100000)))
         color.append(alpha)
         stop.append(color)
         stops.append(stop)
@@ -123,11 +145,17 @@ def render_presentation(
                 shape = slide.shapes.add_shape(kind, x, y, w, h)
                 if item.radius:
                     shape.adjustments[0] = min(0.5, item.radius / min(item.width, item.height))
+                if item.contour:
+                    _contour(shape, item.contour)
                 if item.fade_from:
                     _shade(shape, item)
                 elif item.fill:
                     shape.fill.solid()
                     shape.fill.fore_color.rgb = _rgb(item.fill)
+                    if item.opacity < 1:
+                        alpha = OxmlElement("a:alpha")
+                        alpha.set("val", str(round(item.opacity * 100000)))
+                        shape._element.spPr.solidFill.srgbClr.append(alpha)
                 shape.line.fill.background()
                 shape.shadow.inherit = False
             else:

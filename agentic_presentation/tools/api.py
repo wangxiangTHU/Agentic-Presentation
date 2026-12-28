@@ -9,6 +9,7 @@ from pydantic import Field, PrivateAttr, ValidationError
 
 from agentic_presentation.schemas import StrictModel
 
+from .academy import get_reference_styles
 from .allocation import allocate_deck_layouts
 from .atomic import compose_atomic_slide
 from .atomic_catalog import find_atomic_layouts
@@ -88,6 +89,7 @@ TOOLS = {
         get_capabilities,
         find_atomic_layouts,
         get_theme_tokens,
+        get_reference_styles,
         get_art_directions,
         compose_atomic_slide,
         design_library,

@@ -192,6 +192,14 @@ class Page:
         self.bg = t.accent
         fg = t.on_accent
         number = self.c.number
+        if self.c.image:
+            self.image(0, 0, 4.6, H)
+            self.text("number", number, 5.35, 1.05, 4.22, 1.62, 68, ink=fg, bold=True)
+            self.title(5.35, 2.95, 7.16, 1.69, t.display_pt - 6, lines=2, ink=fg)
+            self.text(
+                "subtitle", self.c.subtitle, 5.35, 4.92, 7.16, 1.52, t.body_pt, ink=fg, lines=3
+            )
+            return
         self.text(
             "number",
             number,

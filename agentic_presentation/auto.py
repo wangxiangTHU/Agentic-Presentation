@@ -67,10 +67,29 @@ def main():
     p.add_argument("source", type=Path)
     p.add_argument("--root", type=Path)
     p.add_argument("--assets", type=Path)
+    p.add_argument("--style", help="构图编号，例如 edu02。与配色独立。")
+    p.add_argument("--reference", type=Path, help="可选的新参考图，复用颜色与近似构图")
     args = p.parse_args()
+    story = load_story(args.source)
+    if args.reference:
+        from .references import catalog, lookup, measure
+        from .tools.academy import palette
+
+        match = measure(args.reference, "local", catalog())
+        story.style = args.style or match["match"]
+        print(
+            "已核对" if match["status"] == "verified" else "近似匹配，需复核",
+            match["match"],
+            "距离",
+            match["distance"],
+        )
+        if story.theme == "auto":
+            story.theme = palette({**lookup(story.style), "stats": match["stats"]})
+    if args.style:
+        story.style = args.style
     print(
         generate(
-            load_story(args.source),
+            story,
             args.assets or args.source.parent,
             args.root or args.source.parent / "runs",
             lambda s: print(s, flush=True),

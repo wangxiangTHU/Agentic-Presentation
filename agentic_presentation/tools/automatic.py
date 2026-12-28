@@ -11,6 +11,7 @@ from pydantic import Field
 
 from agentic_presentation.engines.html import browser_page, html, image_url, measure_overflow, png
 from agentic_presentation.engines.validation import font_available
+from agentic_presentation.references import lookup
 from agentic_presentation.schemas import (
     Copy,
     Evidence,
@@ -21,6 +22,7 @@ from agentic_presentation.schemas import (
     Subject,
 )
 
+from . import academy
 from .atomic import Compose, compose_atomic_slide
 from .atomic_catalog import LAYOUTS, AtomicContent, Lookup, find_atomic_layouts
 from .atomic_themes import ThemeKey, ThemeTokens, palettes
@@ -51,6 +53,7 @@ Choice = ThemeKey | Literal["auto", "paper", "vermilion", "cobalt"] | ThemeToken
 class Story(StrictModel):
     pages: list[RawPage] = Field(min_length=1, max_length=50)
     theme: Choice = "auto"
+    style: Identifier | None = None
 
 
 class AutoRequest(Story, Workspace):
@@ -153,6 +156,8 @@ def theme_for(folder, request):
     if isinstance(request.theme, ThemeTokens):
         return request.theme
     if request.theme == "auto":
+        if request.style:
+            return academy.palette(lookup(request.style))
         return photo_theme(folder, request.pages)
     if request.theme in palettes():
         return palettes()[request.theme]
@@ -167,7 +172,13 @@ def inputs(folder, pages):
         if not keys:
             issues = [
                 s
-                for ss in hit.rejected.values()
+                for ss in sorted(
+                    hit.rejected.values(),
+                    key=lambda group: (
+                        sum(s.reason in ("unsupported", "required") for s in group),
+                        len(group),
+                    ),
+                )
                 for s in ss
                 if s.reason in ("max_chars", "single_paragraph")
             ]
@@ -297,7 +308,7 @@ def assess(slide, browser, trial, photo):
     trial.signature = tuple(values.getpixel((x, y)) for y in range(5) for x in range(8))
     trial.brightness = round(sum(trial.signature) / len(trial.signature) / 255, 3)
     texts = [e for e in slide.elements if e.type == "text"]
-    if photo is not None and not trial.variant.startswith("bleed-"):
+    if photo is not None and not trial.variant.startswith(("bleed-", "edu")):
         # No text overlays in these candidates. Skip re-encoding the picture in glyph masks.
         browser.evaluate("()=>{document.images[0].style.visibility='hidden'}")
     samples = probe(browser, slide)
@@ -381,10 +392,12 @@ def assess(slide, browser, trial, photo):
     return []
 
 
-def evaluate_trial(folder, spec, browser, key, row, t, name, trial, workspace_id, photo):
+def evaluate_trial(
+    folder, spec, browser, key, row, t, name, trial, workspace_id, photo, prepared=None
+):
     bleed = name.startswith("bleed-")
     for strength in (0.27, 0.68, 0.95) if bleed else (0,):
-        plan = project(folder, key, row, t, name, strength)
+        plan = prepared or project(folder, key, row, t, name, strength)
         flight = Preflight(workspace_id=workspace_id, plans=[plan], repair=True, snap=0)
         review = check_page(folder, spec, plan, browser, flight)
         if review.blockers:
@@ -451,11 +464,12 @@ def sequence(rows):
 
 
 def compose_deck(folder: Path, request: AutoRequest) -> AutoResult:
-    """Generate, render, reject and jointly select 16:9 slide alternatives from ordered content slots. No layout IDs, geometry, model or authored canvases needed. Returns plans and audit, never overwrites slides. Put selected plans, then render_deck and export_pptx."""
+    """Generate, render, reject and jointly select 16:9 slide alternatives from ordered content slots. Use get_reference_styles for an optional style ID. No layout IDs, geometry, model or authored canvases needed. Returns plans and audit, never overwrites slides. Put selected plans, then render_deck and export_pptx."""
     spec = task(folder)
     if spec.aspect != "16:9" or spec.slide_count != len(request.pages):
         raise ValueError("Provide one page per position in a 16:9 workspace")
     sources = inputs(folder, request.pages)
+    style = lookup(request.style) if request.style else None
     theme = theme_for(folder, request)
     chrome = browser_path()
     if not chrome:
@@ -473,10 +487,18 @@ def compose_deck(folder: Path, request: AutoRequest) -> AutoResult:
             variants = []
             viable = []
             # Reuse the existing preflight repair rules for all variants.
-            for name in options(key, row):
+            for name in ([style["id"]] if style else []) + list(options(key, row)):
+                if style and viable and viable[0][0].variant == style["id"]:
+                    break
                 record = Trial(variant=name, layout=key, group=LAYOUTS[key].group)
                 variants.append(record)
                 try:
+                    prepared = None
+                    if style and name == style["id"]:
+                        prepared = academy.build(style, sources, i, theme)
+                        record.reasons.append(style["label"] + " · " + style["id"])
+                    elif style:
+                        record.reasons.append("参考构图未通过实测，已回退")
                     plan = evaluate_trial(
                         folder,
                         spec,
@@ -488,6 +510,7 @@ def compose_deck(folder: Path, request: AutoRequest) -> AutoResult:
                         record,
                         request.workspace_id,
                         photo,
+                        prepared,
                     )
                 except ValueError as error:
                     record.rejected = [str(error)[:200]]

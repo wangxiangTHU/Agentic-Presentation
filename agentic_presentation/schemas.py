@@ -205,6 +205,8 @@ FADE_STOPS = ((0, 1.0), (40, 0.81), (80, 0.12), (100, 0.0))
 
 
 class Surface(Frame):
+    contour: list[tuple[Unit, Unit]] | None = Field(None, min_length=3, max_length=160)
+    opacity: Unit = 1
     fade_from: Literal["left", "right", "top", "bottom"] | None = None
     strength: Unit = 0.9
     radius: float = Field(0, ge=0, le=0.5)
@@ -344,6 +346,8 @@ class ElementType(StrEnum):
 
 
 class SlideElement(ImagePlacement):
+    contour: list[tuple[Unit, Unit]] | None = Field(None, min_length=3, max_length=160)
+    opacity: Unit = 1
     fade_from: Literal["left", "right", "top", "bottom"] | None = None
     strength: Unit = 0.9
     vertical: bool = False

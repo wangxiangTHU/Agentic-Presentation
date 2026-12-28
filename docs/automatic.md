@@ -6,6 +6,33 @@
 
 图片文件名应与大纲一致，使用同一目录中的 PNG 或 JPG。新开文件时程序将自动切换到该文件所在目录。没有照片也可排版。主题选项默认综合原图取色，JSON 指定主题时沿用其设置。可从菜单中改用预制主题。
 
+## 用参考图选风格
+
+点「学术示例」载入一份 9 页大纲。在「自动构图」处选择 edu01 至 edu19，右侧翻看封面、章节、图表和流程的 PowerPoint 回读图。预览用同一份模拟材料。点击「自动排版并生成」才会读取当前大纲与配图。切换下方配色可保留构图、使用其他颜色。右侧编号只表示示例位置。样例中的照片沿用项目的美术馆演示素材。
+
+「导入参考图」允许多选。已有图按文件内容识别，未知图片按封面 10×6 灰度分布和下方缩略图区明暗比例推荐相似构图，界面标为「近似」。点击生成时再使用新图的配色。请核对布局是否适用。左侧下拉框末尾可以找回历史导入项。记录保存在 runs/library.json。只保存文件名、内容指纹、测量值与匹配结果，参考图不会作为幻灯片背景或装饰。相同文件换名不会增加条数。重新压缩后内容指纹会改变。
+
+首批 19 张长图的视觉特征由程序测量，构图、章节、导航和图解类别经过逐张标注。长图按顶部 16∶9 封面和其余预览区域统计。单页不估计内页颜色。色彩可能受照片、水印或压缩影响，配色会为对比度作调整。未训练模型，导入新图不会自动编写新组件。某个构图未通过文字与图像检查时，工具仍会尝试已有候选，在 selection.json 的 trials 中保留原因。
+
+大纲中的章节页写法如下。照片可选，章节名用于自动导航。
+
+```md
+# 到馆节奏
+章节 01
+观众在什么时候到馆？
+```
+
+程序接口提供 `get_reference_styles` 按场景查询，`compose_deck` 接受独立的 `style` 和 `theme`。默认从构图记录中取色，传入显式主题时保留主题设置。命令行支持以下操作。
+
+```powershell
+python -m agentic_presentation.auto samples/academy.md --style edu02 --root runs
+python -m agentic_presentation.references incoming --batch 02 --out runs/library.json
+python -m agentic_presentation.auto samples/academy.md --reference incoming/example.jpg --root runs
+python -m agentic_presentation.atlas samples/academy.md --pages 1 3 4 8 --root proofs
+```
+
+最后一条命令按风格编号顺序输出同内容的多页对照 PPTX、实测记录和逐页预览。大纲与配图放在同一文件夹。大纲中的正文、图表和来源请换成自己的数据。
+
 ## 一份能直接用的简短大纲
 
 ```md

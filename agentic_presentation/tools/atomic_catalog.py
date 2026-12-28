@@ -145,6 +145,7 @@ LAYOUTS = {
             "用一个章节编号和一个标题切换话题。",
             16,
             number=copy(3),
+            image=Slot(kind="image", required=False),
             subtitle=copy(32, True),
         ),
         spec(
