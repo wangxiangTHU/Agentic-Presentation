@@ -24,11 +24,22 @@ def line_count(text: str, width: float, size: float) -> int:
     return sum(max(1, ceil(sum(map(em, line)) / budget)) for line in text.split("\n"))
 
 
+def text_height(size: float, lines: int = 1) -> float:
+    # The last line's ink can extend below a 1.2em line box (notably Noto Sans CJK).
+    # Reserve the descent once, not once per line. Keep the configured font and leading.
+    return (1.2 * lines + 0.25) * size / 72
+
+
 def clause_width(text: str, width: float, size: float) -> float:
-    """Give a two-line Chinese paragraph room to wrap at a clause boundary."""
-    if "\n" in text or line_count(text, width, size) != 2:
+    """Balance short Chinese paragraphs without inserting explicit line breaks."""
+    count = line_count(text, width, size)
+    if "\n" in text or count < 2:
         return width
     total = sum(map(em, text))
+    if count > 2:
+        if any(east_asian_width(ch) in ("F", "W") for ch in text):
+            return min(width, (ceil(total / (count * 0.95)) + 0.25) * size / 72)
+        return width
     for i, ch in enumerate(text):
         if ch in "，。；" and i + 1 < len(text):
             prefix = sum(map(em, text[: i + 1]))
@@ -110,7 +121,7 @@ class Canvas:
     def heading(self):
         size = self.t.title_size
         lines = line_count(self.plan.title, self.area, size)
-        height = max(1, lines) * size * 1.26 / 72
+        height = text_height(size, lines)
         if lines > 2:
             raise ValueError("title: needs more than two lines, shorten it or use a wider page")
         self.text("title", "title", self.plan.title, self.m, self.m, self.area, height, size)
@@ -129,15 +140,12 @@ class Canvas:
         lines = line_count(self.plan.title, self.area, size)
         if lines > (2 if display else 3):
             raise ValueError("title: too long for opening typography")
-        height = lines * size * 1.3 / 72
+        height = text_height(size, lines)
         sub_height = 0
         if self.items:
             sub = self.items[0]
-            sub_height = (
-                line_count(self.plan.content[sub.bind], self.area, t.body_size)
-                * t.body_size
-                * 1.35
-                / 72
+            sub_height = text_height(
+                t.body_size, line_count(self.plan.content[sub.bind], self.area, t.body_size)
             )
         gap = max(0.38, self.g) if self.items else 0
         y = (self.h - height - gap - sub_height) / 2
@@ -235,7 +243,7 @@ class Canvas:
                 start = y + g
                 if item.kind == "text":
                     number = t.title_size * 1.17
-                    nh = number * 1.32 / 72
+                    nh = text_height(number)
                     self.text(
                         item.id + ".ordinal",
                         "metric",
@@ -275,8 +283,8 @@ class Canvas:
         peak = max(v.value for v in values)
         label_size = t.body_size
         value_size = t.body_size * (1.4 if layout == "columns" else 1)
-        label_h = label_size * 1.34 / 72
-        value_h = value_size * 1.34 / 72
+        label_h = text_height(label_size)
+        value_h = text_height(value_size)
         step = h / self.n
         labels = [str(int(v.value)) if v.value.is_integer() else str(v.value) for v in values]
         number_w = min(w * 0.24, max(1.05, max(map(len, labels)) * value_size * 0.74 / 72))

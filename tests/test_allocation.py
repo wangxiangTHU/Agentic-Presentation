@@ -11,10 +11,11 @@ from test_pages import plan
 from test_tools import call
 
 from agentic_presentation.engines.pptx import render_presentation
+from agentic_presentation.engines.validation import font_available
 from agentic_presentation.schemas import LayoutId, PagePlan
 from agentic_presentation.tools.api import invoke
 from agentic_presentation.tools.layouts import CATALOG, compile_page, rank_layouts
-from agentic_presentation.tools.workspace import Task
+from agentic_presentation.tools.workspace import Task, browser_path
 
 
 def series(n=4):
@@ -27,6 +28,39 @@ def series(n=4):
         "source_claim_ids": ["claim"],
         "evidence": [{"source_id": "report.pdf", "locator": "page 5"}],
     }
+
+
+def test_cjk_descent_with_real_chromium(tmp_path):
+    font = next(
+        (f for f in ("Noto Sans CJK SC", "Noto Sans SC", "Microsoft YaHei") if font_available(f)),
+        None,
+    )
+    if not font or not browser_path():
+        pytest.skip("Needs a CJK font and Chromium")
+    task = call(
+        tmp_path,
+        "create_presentation_workspace",
+        slide_count=2,
+        language="zh-CN",
+        design={"tokens": {"font_family": font, "title_size": 34, "body_size": 19}},
+    )
+    cover = {
+        "slide_id": "intro",
+        "role": "cover",
+        "title": "把订单等待时间缩短一天",
+        "purpose": "目标",
+    }
+    data = series() | {"title": "订单等待时间分布（小时）"}
+    measured = call(
+        tmp_path,
+        "allocate_deck_layouts",
+        workspace_id=task.workspace_id,
+        plans=[cover, data],
+        measure_text=True,
+    )
+    assert measured.ready and measured.measured
+    assert [p.selected for p in measured.pages] == ["display", "columns"]
+    assert len(measured.pages[1].candidates) == 3
 
 
 def test_sequence_and_pin(tmp_path):
