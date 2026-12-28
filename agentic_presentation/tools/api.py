@@ -1,0 +1,86 @@
+"""One registry for schema discovery, validation and dispatch."""
+
+from collections.abc import Callable
+from pathlib import Path
+from typing import Generic, TypeVar, get_type_hints
+
+from filelock import FileLock
+from pydantic import Field, ValidationError
+
+from agentic_presentation.schemas import StrictModel
+
+from .source import inspect_source, list_assets
+from .workspace import (
+    Workspace,
+    create_presentation_workspace,
+    get_capabilities,
+    safe_child,
+    workspace,
+)
+
+T = TypeVar("T", bound=StrictModel)
+
+
+class Error(StrictModel):
+    code: str
+    message: str
+
+
+class Result(StrictModel, Generic[T]):
+    ok: bool
+    data: T | None = None
+    error: Error | None = None
+    images: list[str] = Field(default_factory=list)
+
+
+class Tool:
+    def __init__(self, fn: Callable):
+        self.fn = fn
+        types = get_type_hints(fn)
+        self.input = types["request"]
+        self.output = Result[types["return"]]
+
+    def schema(self) -> dict:
+        return {
+            "name": self.fn.__name__,
+            "description": self.fn.__doc__,
+            "inputSchema": self.input.model_json_schema(),
+            "outputSchema": self.output.model_json_schema(),
+        }
+
+    def invoke(self, root: Path, args: dict) -> Result:
+        request = self.input.model_validate(args)
+        if isinstance(request, Workspace):
+            path = workspace(root, request.workspace_id)
+            with FileLock(safe_child(path, ".lock"), timeout=15):
+                data = self.fn(path, request)
+                return self.output(ok=True, data=data, images=getattr(data, "images", []))
+        return self.output(ok=True, data=self.fn(root, request))
+
+
+TOOLS = {
+    fn.__name__: Tool(fn)
+    for fn in (
+        get_capabilities,
+        create_presentation_workspace,
+        list_assets,
+        inspect_source,
+    )
+}
+
+
+def invoke(root: Path, name: str, args: dict) -> Result:
+    if name not in TOOLS:
+        return Result(ok=False, error=Error(code="unknown_tool", message=name))
+    try:
+        return TOOLS[name].invoke(root.resolve(), args)
+    except ValidationError as exc:
+        code = "invalid_input"
+        msg = " | ".join(f"{'.'.join(map(str, e['loc']))}: {e['msg']}" for e in exc.errors()[:5])
+    except (ValueError, FileNotFoundError, ImportError, TimeoutError) as exc:
+        code = type(exc).__name__
+        msg = str(exc)[:500]
+    except Exception as exc:  # noqa: BLE001 - transport boundary for optional backends
+        code = "execution_failed"
+        msg = f"{type(exc).__name__}: {str(exc)[:400]}"
+    return TOOLS[name].output(ok=False, error=Error(code=code, message=msg))
