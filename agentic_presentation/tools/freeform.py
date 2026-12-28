@@ -2,11 +2,11 @@
 
 from agentic_presentation.schemas import (
     BarFrame,
-    BarValue,
     BridgeFrame,
     DesignTokens,
     Frame,
     PagePlan,
+    PeakFill,
     PhotoFrame,
     SlideElement,
     SlideIR,
@@ -65,14 +65,17 @@ def compile_canvas(plan: PagePlan, spec: Task) -> SlideIR:
     paper = paint(t, scene.background or "background")
     elements = []
     width = 40 / 3 if spec.aspect == "16:9" else 10
-    bars = [v for v in plan.content.values() if isinstance(v, BarValue)]
-    peak = max((v.value for v in bars), default=0)
-    keys = {(f.series, plan.content[f.id].label) for f in scene.layers if isinstance(f, BarFrame)}
+    # The axis is shared by the canvas. Emphasis is local to each series.
+    bars = [f for f in scene.layers if isinstance(f, BarFrame)]
+    maxima = {}
+    for frame in bars:
+        value = plan.content[frame.id].value
+        maxima[frame.series] = max(maxima.get(frame.series, 0), value)
+    peak = max(maxima.values(), default=0)
+    keys = {(f.series, plan.content[f.id].label) for f in bars}
     if bars and (not peak or len(keys) != len(bars)):
         raise ValueError("Use distinct bar labels with at least one positive value")
-    spans = [
-        b.width - b.label_width - b.value_width for b in scene.layers if isinstance(b, BarFrame)
-    ]
+    spans = [b.width - b.label_width - b.value_width for b in bars]
     if spans and (min(spans) <= 0 or max(spans) - min(spans) > 1e-6):
         raise ValueError("All bar tracks must have the same positive length")
     for f in scene.layers:
@@ -160,12 +163,15 @@ def compile_canvas(plan: PagePlan, spec: Task) -> SlideIR:
                 )
             if val.value:
                 h = min(f.height * 0.48, f.size / 72 * 0.88)
+                fill = f.fill
+                if isinstance(fill, PeakFill):
+                    fill = fill.peak if val.value == maxima[f.series] else fill.other
                 elements.append(
                     SlideElement(
                         id=f.id,
                         type="rect",
                         role="bar",
-                        fill=paint(t, f.fill),
+                        fill=paint(t, fill),
                         x=start,
                         y=label_y + min(label_h, f.size * 1.2 / 72) * 0.5 - h * 0.5,
                         width=spans[0] * val.value / peak,
