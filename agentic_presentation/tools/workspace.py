@@ -99,7 +99,6 @@ class Created(Workspace):
 
 
 def safe_child(folder: Path, name: str) -> Path:
-    child = folder / name
     if (
         not name
         or Path(name).name != name
@@ -110,9 +109,10 @@ def safe_child(folder: Path, name: str) -> Path:
         or re.fullmatch(
             r"CON|AUX|PRN|NUL|COM[1-9]|LPT[1-9]", name.split(".")[0].strip(), re.IGNORECASE
         )
-        or child.is_symlink()
-        or child.resolve() != folder.resolve() / name
     ):
+        raise ValueError("Invalid workspace path")
+    child = folder / name
+    if child.is_symlink() or child.resolve() != folder.resolve() / name:
         raise ValueError("Invalid workspace path")
     return child
 

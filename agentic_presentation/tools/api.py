@@ -5,7 +5,7 @@ from pathlib import Path
 from typing import Generic, TypeVar, get_type_hints
 
 from filelock import FileLock
-from pydantic import Field, ValidationError
+from pydantic import Field, PrivateAttr, ValidationError
 
 from agentic_presentation.schemas import StrictModel
 
@@ -35,6 +35,15 @@ class Result(StrictModel, Generic[T]):
     data: T | None = None
     error: Error | None = None
     images: list[str] = Field(default_factory=list)
+    _snapshots: tuple[bytes, ...] = PrivateAttr(default=())
+
+    def capture(self) -> None:
+        # Keep the returned pixels tied to their evidence even with concurrent clients.
+        self._snapshots = tuple(Path(path).read_bytes() for path in self.images)
+
+    @property
+    def snapshots(self) -> tuple[bytes, ...]:
+        return self._snapshots
 
 
 class Tool:
@@ -58,7 +67,9 @@ class Tool:
             path = workspace(root, request.workspace_id)
             with FileLock(safe_child(path, ".lock"), timeout=15):
                 data = self.fn(path, request)
-                return self.output(ok=True, data=data, images=getattr(data, "images", []))
+                result = self.output(ok=True, data=data, images=getattr(data, "images", []))
+                result.capture()
+                return result
         return self.output(ok=True, data=self.fn(root, request))
 
 

@@ -27,6 +27,15 @@ def test_patch(tmp_path):
     bad = patch | {"expected_revision": changed.revision, "element_id": "wrong"}
     assert not invoke(tmp_path, "apply_slide_patch", bad).ok
     assert call(tmp_path, "inspect_slide", **args) == changed
+    unsafe = plan() | {
+        "role": "chart",
+        "components": [{"kind": "image", "id": "img", "bind": "a"}],
+        "content": {"a": "../outside.png"},
+    }
+    assert not invoke(
+        tmp_path, "put_slide", args | {"expected_revision": changed.revision, "plan": unsafe}
+    ).ok
+    assert call(tmp_path, "inspect_slide", **args) == changed
 
 
 def test_incomplete(tmp_path):
@@ -132,3 +141,19 @@ def test_overflow(tmp_path):
     )
     assert call(tmp_path, "render_slide", **args).overflow == {"1": ["title"]}
     assert not invoke(tmp_path, "export_pptx", {"workspace_id": args["workspace_id"]}).ok
+
+
+def test_multislide(tmp_path):
+    if not browser_path() or not office_backend():
+        pytest.skip("Needs Chromium and an Office renderer")
+    task = call(tmp_path, "create_presentation_workspace", slide_count=2, language="zh-CN")
+    deck = {"workspace_id": task.workspace_id}
+    for pos, heading in ((2, "第二页"), (1, "第一页")):
+        page = plan() | {"slide_id": f"p{pos}", "title": heading}
+        call(tmp_path, "put_slide", **deck, position=pos, plan=page)
+    rendered = call(tmp_path, "render_deck", **deck)
+    assert len(set(rendered.evidence_ids)) == 2
+    output = call(tmp_path, "export_pptx", **deck)
+    assert len(output.pixel_deltas) == 2
+    assert [s.shapes[0].text for s in Presentation(output.path).slides] == ["第一页", "第二页"]
+    assert not call(tmp_path, "validate_deck", **deck).complete

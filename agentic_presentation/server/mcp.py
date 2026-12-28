@@ -22,8 +22,8 @@ def make_server(root: Path) -> Server:
     async def call_tool(name: str, arguments: dict) -> types.CallToolResult:
         result = await asyncio.to_thread(invoke, root, name, arguments)
         content = [types.TextContent(type="text", text=result.model_dump_json())]
-        for image in result.images:
-            data = base64.b64encode(Path(image).read_bytes()).decode("ascii")
+        for image in result.snapshots:
+            data = base64.b64encode(image).decode("ascii")
             content.append(types.ImageContent(type="image", mimeType="image/png", data=data))
         return types.CallToolResult(
             content=content, structuredContent=result.model_dump(mode="json"), isError=not result.ok

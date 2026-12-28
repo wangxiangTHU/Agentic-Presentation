@@ -13,7 +13,7 @@ from agentic_presentation.schemas import (
     StrictModel,
 )
 
-from .workspace import Empty, Task, safe_child
+from .workspace import Empty, Task
 
 
 class Contract(StrictModel):
@@ -147,7 +147,6 @@ def check_contract(plan: PagePlan, spec: Task) -> None:
         ):
             raise ValueError(f"Invalid slot for {item.id}")
         if item.kind == "image":
-            safe_child(Path("."), value)
             if Path(value).suffix.lower() not in {".png", ".jpg", ".jpeg"}:
                 raise ValueError("Expected a PNG or JPEG asset")
         elif len(value) > contract.max_chars:
@@ -193,6 +192,8 @@ def compile_page(plan: PagePlan, spec: Task) -> SlideIR:
         elif flow == "columns":
             w = (area + g) / count - g
             x += index * (w + g)
+            y += remaining * 0.22
+            box_h = remaining * 0.78
         value = plan.content[item.bind]
         is_image = item.kind == "image"
         metric = item.kind == "metric"

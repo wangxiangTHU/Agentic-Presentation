@@ -61,6 +61,10 @@ def inspect(folder: Path, position: int) -> Inspection:
     if position > spec.slide_count:
         raise ValueError("Position exceeds requested slide count")
     plan = PagePlan.model_validate_json(page_file(folder, position).read_bytes())
+    return evaluate(folder, spec, plan)
+
+
+def evaluate(folder: Path, spec: Task, plan: PagePlan) -> Inspection:
     slide = compile_page(plan, spec)
     critique = geometry(slide)
     claims = {c.id: c for c in spec.content.claims} if spec.content else {}
@@ -79,7 +83,7 @@ def inspect(folder: Path, position: int) -> Inspection:
                 CritiqueIssue(code="missing_asset", message=name, severity="error", blocking=True)
             )
             continue
-        hashes.append(file_hash(path))
+        hashes.append(name + "=" + file_hash(path))
         if name in assets:
             from PIL import Image, UnidentifiedImageError
 
@@ -88,7 +92,13 @@ def inspect(folder: Path, position: int) -> Inspection:
                     if im.format not in {"PNG", "JPEG"} or im.width * im.height > 24_000_000:
                         raise ValueError("Expected PNG/JPEG up to 24 megapixels")
                     im.verify()
-            except (UnidentifiedImageError, ValueError, OSError, SyntaxError) as exc:
+            except (
+                UnidentifiedImageError,
+                Image.DecompressionBombError,
+                ValueError,
+                OSError,
+                SyntaxError,
+            ) as exc:
                 critique.issues.append(
                     CritiqueIssue(
                         code="bad_image", message=str(exc), severity="error", blocking=True
@@ -106,9 +116,7 @@ def put_slide(folder: Path, request: Put) -> Inspection:
     if request.position > spec.slide_count:
         raise ValueError("Position exceeds requested slide count")
     plan = request.plan
-    compile_page(plan, spec)
-    for ref in evidence(plan, spec):
-        safe_child(folder / "assets", ref.source_id)
+    result = evaluate(folder, spec, plan)
     path = page_file(folder, request.position)
     if path.exists():
         old = inspect(folder, request.position)
@@ -126,7 +134,7 @@ def put_slide(folder: Path, request: Put) -> Inspection:
         ):
             raise ValueError("Duplicate slide ID")
     save(path, plan)
-    return inspect(folder, request.position)
+    return result
 
 
 def inspect_slide(folder: Path, request: Page) -> Inspection:

@@ -1,6 +1,7 @@
 """Bounded source inspection with page-local provenance. No URL fetching."""
 
 import hashlib
+from io import BytesIO
 from pathlib import Path
 
 from pydantic import Field
@@ -115,12 +116,11 @@ def inspect_source(folder: Path, request: SourceRequest) -> Source:
             )
             if box[0] >= box[2] or box[1] >= box[3]:
                 continue
-            from io import BytesIO
-
             buf = BytesIO()
-            raster.original.crop(
-                tuple(round((v - page.bbox[i % 2]) * raster.scale) for i, v in enumerate(box))
-            ).save(buf, format="PNG")
+            pixels = tuple(round((v - page.bbox[i % 2]) * raster.scale) for i, v in enumerate(box))
+            if pixels[2] <= pixels[0] or pixels[3] <= pixels[1]:
+                continue
+            raster.original.crop(pixels).save(buf, format="PNG")
             data = buf.getvalue()
             asset = "figure-" + hashlib.sha256(data).hexdigest() + ".png"
             atomic(safe_child(folder / "assets", asset), data)
