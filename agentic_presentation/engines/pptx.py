@@ -7,6 +7,7 @@ from pathlib import Path
 from PIL import Image
 from pptx import Presentation
 from pptx.dml.color import RGBColor
+from pptx.enum.dml import MSO_COLOR_TYPE, MSO_FILL
 from pptx.enum.shapes import MSO_CONNECTOR, MSO_SHAPE
 from pptx.enum.text import MSO_ANCHOR, MSO_AUTO_SIZE, PP_ALIGN
 from pptx.oxml.xmlchemy import OxmlElement
@@ -127,6 +128,17 @@ def verify_pptx(path: Path, slides: list[SlideIR], assets: Path | None = None) -
         for shape, el in zip(page.shapes, model.elements, strict=True):
             if shape.name != el.id:
                 raise ValueError("Unexpected element ID")
+            if el.type == "rect" and el.role == "bar":
+                bounds = (shape.left, shape.top, shape.width, shape.height)
+                expected = tuple(Inches(v) for v in (el.x, el.y, el.width, el.height))
+                if (
+                    bounds != expected
+                    or not hasattr(shape, "fill")
+                    or shape.fill.type != MSO_FILL.SOLID
+                    or shape.fill.fore_color.type != MSO_COLOR_TYPE.RGB
+                    or shape.fill.fore_color.rgb != _rgb(el.fill)
+                ):
+                    raise ValueError(f"Bar geometry or color mismatch for {el.id}")
             if el.type == "image" and assets:
                 if not el.asset or (assets / el.asset).resolve().parent != assets.resolve():
                     raise ValueError("Invalid picture reference")

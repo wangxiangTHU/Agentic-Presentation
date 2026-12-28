@@ -205,13 +205,21 @@ class Surface(Frame):
     fill: Paint
 
 
+class PeakFill(StrictModel):
+    """Resolve all tied maxima from the current series, including after a patch."""
+
+    kind: Literal["series_peak"]
+    peak: Paint
+    other: Paint
+
+
 class BarFrame(Frame):
     """One editable horizontal bar. All bars on this canvas share one scale."""
 
     kind: Literal["bar"]
     series: Identifier | None = None
     font_family: Font | None = None
-    fill: Paint = "accent"
+    fill: Paint | PeakFill = "accent"
     color: Paint = "foreground"
     size: PointSize = 18
     label_width: float = Field(default=2.2, gt=0, le=12)

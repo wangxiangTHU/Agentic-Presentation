@@ -515,7 +515,6 @@ class Page:
                 bold=True,
             )
             dy = (H - m - 2.72) / len(series.points)
-            peak = max(p.value for p in series.points)
             for k, p in enumerate(series.points):
                 key = f"bar{j}_{k}"
                 self.values[key] = p
@@ -531,7 +530,7 @@ class Page:
                     label_width=1.56,
                     value_width=1.22,
                     font_family=t.body_font,
-                    fill=t.accent if p.value == peak else t.neutral_bar,
+                    fill={"kind": "series_peak", "peak": t.accent, "other": t.neutral_bar},
                     color=t.foreground,
                 )
         if not paired:
