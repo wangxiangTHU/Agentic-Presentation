@@ -13,12 +13,14 @@ from .allocation import allocate_deck_layouts
 from .atomic import compose_atomic_slide
 from .atomic_catalog import find_atomic_layouts
 from .atomic_themes import get_theme_tokens
+from .cases import find_design_cases, forget_design_case, remember_design_case
 from .direction import design_library, recommend_design
 from .layouts import get_design_system, query_layouts
 from .pages import inspect_slide, put_slide, validate_slide
 from .preflight import preflight_canvas
 from .quality import apply_slide_patch, get_task_status, record_review, validate_deck
 from .rendering import export_pptx, render_deck, render_slide
+from .revision import propose_slide_revision
 from .source import inspect_source, list_assets
 from .visual import analyze_render
 from .workspace import (
@@ -84,6 +86,9 @@ TOOLS = {
     fn.__name__: Tool(fn)
     for fn in (
         get_capabilities,
+        find_design_cases,
+        remember_design_case,
+        forget_design_case,
         find_atomic_layouts,
         get_theme_tokens,
         compose_atomic_slide,
@@ -103,6 +108,7 @@ TOOLS = {
         render_deck,
         analyze_render,
         export_pptx,
+        propose_slide_revision,
         apply_slide_patch,
         record_review,
         validate_deck,
