@@ -73,13 +73,48 @@ def generate(story, assets, root, progress=print, *, gallery=False, prepared=Non
     if deck.overflow:
         raise ValueError(str(deck.overflow))
     progress("正在导出可编辑 PPTX")
-    output = call("export_pptx", **key)
+    try:
+        output = call("export_pptx", **key)
+    except ValueError as error:
+        if "engines.office" not in str(error) or not any(
+            reason in str(error) for reason in ("TimeoutExpired", "CalledProcessError")
+        ):
+            raise
+        progress("Office 回读中断，保留排版并重试一次")
+        output = call("export_pptx", **key)
     if prepared is None:
         progress(f"{result.renders} 次候选渲染，{result.sequence_changes} 页根据相邻页面调整。")
     progress(
         "已回读 " + output.renderer if output.renderer else "未检测到 Office 回读工具，已导出草稿。"
     )
     return Path(output.path)
+
+
+def compare(story, assets, root, progress=print, *, gallery=True, theme=None):
+    """Generate three independent workspaces from the same typed payload and media."""
+    from uuid import uuid4
+
+    from .comparison import build_review
+    from .tools.artboard import PROFILES
+
+    if not isinstance(story, Story):
+        story = Story.model_validate(story)
+    home = Path(root).resolve() / ("compare-" + uuid4().hex[:12])
+    paths = {}
+    for i, (name, palette) in enumerate(
+        [("briefing", "consulting"), ("journal", "magazine"), ("keynote", "stage")], 1
+    ):
+        # The preset sets the direction. Tint and optional palette stay user-controlled.
+        current = story.model_copy(
+            deep=True, update={"direction": name, "theme": theme or palette, "style": None}
+        )
+
+        def update(message, index=i, title=PROFILES[name]):
+            progress(f"{index} / 3   {title}    {message}")
+
+        paths[name] = generate(current, assets, home, update, gallery=gallery)
+    build_review(paths, home / "compare.html")
+    return paths
 
 
 def load_story(path):
@@ -94,10 +129,13 @@ def main():
     p = argparse.ArgumentParser()
     p.add_argument("source", type=Path)
     p.add_argument("--root", type=Path)
+    p.add_argument(
+        "--compare", action="store_true", help="同一大纲导出咨询、刊物和发布会三版，另存离线对照页"
+    )
     p.add_argument("--assets", type=Path)
     p.add_argument(
         "--direction",
-        choices=["auto", "editorial", "diagram", "minimal"],
+        choices=["auto", "editorial", "diagram", "minimal", "briefing", "journal", "keynote"],
         help="构图方向，与主题、强调色独立",
     )
     p.add_argument("--style", help="构图编号，例如 edu02。与配色独立。")
@@ -139,6 +177,15 @@ def main():
         story.accent = args.accent
     if args.style:
         story.style = args.style
+    if args.compare:
+        paths = compare(
+            story,
+            args.assets or args.source.parent,
+            args.root or args.source.parent / "runs",
+            theme=args.theme,
+        )
+        print(next(iter(paths.values())).parent.parent / "compare.html")
+        return
     print(
         generate(
             story,

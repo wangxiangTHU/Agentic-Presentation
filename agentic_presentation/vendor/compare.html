@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>三版同看 · Agentic Presentation</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:#1e2629;background:#eeefec;font:14px/1.55 "Microsoft YaHei",sans-serif}
+main{max-width:1920px;margin:auto;padding:22px 3vw 32px}
+header,nav,figcaption,footer,.bar,.label{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+header{border-bottom:1px solid #c3cac9;padding-bottom:16px}
+h1{margin:0;font-size:24px;letter-spacing:.04em}small,footer{font-size:13px;color:#586164}h2{font-size:17px;margin:22px 0 10px}
+nav{position:sticky;top:0;background:#eeefec;padding:14px 0 10px;z-index:1}
+select,button{border-radius:6px;font:inherit;background:white;color:inherit;border:1px solid #cdd4d2;padding:6px 13px;cursor:pointer}
+select{max-width:70vw}button:hover{border-color:#394a4a}
+button.active{background:#183433;color:white;border-color:#183433}
+.row,.legend{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.legend{width:100%;padding-top:9px}
+.label{font-size:16px;font-weight:bold;justify-content:start}
+i{display:inline-block;width:17px;height:17px;border:1px solid #0002}
+figure{margin:0;min-width:0}
+img{width:100%;height:auto;display:block;aspect-ratio:16/9;box-shadow:0 1px 8px #0001;cursor:zoom-in}
+figcaption{margin-top:8px;font-size:13px;color:#505b60;gap:1px 9px}
+#pages{min-height:14em}.mobile{display:none}
+section{padding-bottom:14px;border-bottom:1px solid #ced3d1}
+footer{margin-top:20px}
+dialog{width:min(95vw,1520px);max-height:98vh;border:0;padding:0;border-radius:5px;background:#151c21;color:#fff}
+dialog::backdrop{background:#061320e8}
+dialog img{object-fit:contain;max-height:74vh;cursor:zoom-out}
+#details{flex:1 1 320px}#details small{display:block;color:#c3d6d8;font-size:13px}
+dialog .bar{padding:10px 15px}dialog button{background:#243239;border-color:#415762}
+@media(max-width:880px){.row{grid-template-columns:1fr}.legend{display:none}.mobile{display:block;font-weight:bold;margin:6px 0}h1{font-size:21px}main{padding-top:15px}}
+</style>
+<main>
+<header><div><h1>三版同看</h1><small id="description"></small></div><small>AGENTIC PRESENTATION　 /　同一份内容，三种排版</small></header>
+<nav><div class="bar"><select id="jump" aria-label="选择页码"></select><button id="all">全部页面</button></div><small>点击图片放大，按左右键切换版本</small><div class="legend" id="themes"></div></nav>
+<div id="pages"></div>
+<footer><span id="facts"></span><span>通过检查的方案数量仅作参考。请在 PowerPoint 中核对数据和文字。</span></footer>
+</main>
+<dialog id="zoom"><img id="large" alt="放大的幻灯片"><div class="bar"><span id="details"></span><div><button id="back">←</button> <button id="forward">→</button> <button id="close">关闭</button></div></div></dialog>
+<script>
+const versions=__PAYLOAD__,rows=versions[0].pages,$=s=>document.getElementById(s)
+function node(name,text,cls){
+ const e=document.createElement(name)
+ if(cls)e.className=cls
+ if(text)e.textContent=text
+ return e
+}
+let index=0,version=0
+function preview(i,j){
+ index=i;version=(j+3)%3
+ const deck=versions[version],slide=deck.pages[i]
+ $('large').src=slide.img
+ $('details').replaceChildren(node('strong',deck.name+'　 /　'+(i+1)+'　'+slide.title))
+ if(slide.reason)$('details').append(node('div',slide.reason))
+ if(slide.evidence)$('details').append(node('small',slide.evidence))
+ if(!$('zoom').open)$('zoom').showModal()
+}
+const label=(s,i)=>String(i+1).padStart(2,'0')+'　'+s.title
+function render(pos=-1){
+ $('pages').replaceChildren()
+ $('all').className=pos<0?'active':''
+ $('jump').selectedIndex=pos+1
+ rows.forEach((s,i)=>{
+   if(pos>=0 && i!==pos)return
+   const section=node('section'),grid=node('div','','row')
+   section.append(node('h2',label(s,i)),grid)
+   versions.forEach((d,j)=>{
+     const slide=d.pages[i],fig=node('figure'),img=node('img'),cap=node('figcaption')
+     img.src=slide.img;img.alt=d.name+' '+slide.title;img.onclick=()=>preview(i,j)
+     cap.append(node('span',slide.label+'　·　'+slide.n+' 个合格候选'),node('span',slide.office?slide.office+' 回读':'浏览器预览'))
+     fig.append(node('div',d.name,'mobile'),img,cap)
+     grid.append(fig)
+   })
+   $('pages').append(section)
+ })
+ window.scrollTo(0,0)
+}
+$('jump').add(new Option('逐页浏览',-1))
+rows.forEach((s,i)=>$('jump').add(new Option(label(s,i),i)))
+$('jump').onchange=()=>render(Number($('jump').value))
+$('all').onclick=()=>render()
+for(const d of versions){
+ let theme=node('div','','label')
+ for(const color of [d.ink,d.paper,d.color]){
+   const chip=node('i');chip.style.background=color;theme.append(chip)
+ }
+ theme.append(node('span',d.name))
+ $('themes').append(theme)
+}
+$('description').textContent=rows[0].title+'　 ·　每版 '+rows.length+' 页'
+$('facts').textContent=versions.flatMap(d=>d.pages).filter(p=>p.office).length+' / '+(3*rows.length)+' 页已完成 Office 回读'
+$('close').onclick=$('large').onclick=()=>$('zoom').close()
+$('forward').onclick=()=>preview(index,version+1)
+$('back').onclick=()=>preview(index,version-1)
+document.onkeydown=e=>{if($('zoom').open&&['ArrowLeft','ArrowRight'].includes(e.key))preview(index,version+(e.key==='ArrowRight'?1:-1))}
+render()
+</script>
+</html>

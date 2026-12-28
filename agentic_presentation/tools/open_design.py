@@ -6,18 +6,20 @@ from typing import Literal
 
 from agentic_presentation.schemas import PagePlan
 
+from . import artboard
 from .academy import AcademicPage, mix, underlays
 from .atomic import H, W
 from .atomic_catalog import LAYOUTS
 from .composition import line_count, text_height
 
 VENDOR = Path(__file__).resolve().parents[1] / "vendor"
-Direction = Literal["auto", "editorial", "diagram", "minimal"]
+Direction = Literal["auto", "editorial", "diagram", "minimal", "briefing", "journal", "keynote"]
 DIRECTIONS = {
     "智能选择": "auto",
     "摄影画册": "editorial",
     "图形叙事": "diagram",
     "简洁汇报": "minimal",
+    **{name: key for key, name in artboard.PROFILES.items()},
 }
 ANTV = {
     "antv-steps": "sequence-ascending-steps",
@@ -33,6 +35,7 @@ SLIDEV = {
     "bricks-quote": "bricks/page-4.svg",
 }
 LABELS = {
+    **artboard.MODES,
     "antv-steps": "阶梯流程",
     "antv-route": "折线节点",
     "antv-column": "重点柱图",
@@ -86,7 +89,13 @@ def propose(key, c, tags=(), ratio=None, direction="auto"):
 
 def describe(idea, key, c, tags=(), ratio=None, direction="auto"):
     modes = propose(key, c, tags, ratio, direction)
-    idea.alternatives = {name: NOTES[name] for name in modes}
+    additions = artboard.modes(key, c, tags, direction) if direction != "minimal" else []
+    if direction not in artboard.PROFILES and key != "dual" and "构成" not in tags:
+        additions, modes = modes, additions
+    idea.alternatives = {
+        name: (artboard.note(name) if name in artboard.MODES else NOTES[name])
+        for name in additions + modes
+    }
     return idea
 
 

@@ -45,7 +45,16 @@ def parse_outline(text):
                 fail("每页只能指定一个章节编号")
             c["number"] = s[3:].strip()
             row["tags"] = ["章节"]
-        elif s.startswith("图表 "):
+        elif s.startswith(("拆解 ", "双图 ")):
+            parts = [p.strip() for p in s[3:].split("|")]
+            if len(parts) != 3 or "charts" in c:
+                fail("请使用 双图 系列一 | 系列二 | 单位，或 拆解 基期 | 目标 | 单位")
+            row["tags"] = ["可加总"] if s.startswith("拆解 ") else ["双图"]
+            c["unit"] = parts[2]
+            c["charts"] = [{"heading": part, "points": []} for part in parts[:2]]
+        elif s.startswith(("图表 ", "构成 ")):
+            if s.startswith("构成 "):
+                row["tags"] = ["构成"]
             parts = [p.strip() for p in s[3:].split("|")]
             if len(parts) != 2 or "charts" in c:
                 fail("请使用 图表 名称 | 单位")
@@ -56,13 +65,14 @@ def parse_outline(text):
             body = re.sub(r"^(?:-|\d+\.)\s+", "", s)
             fields = [p.strip() for p in body.split("|")]
             if "charts" in c:
-                if len(fields) != 2:
-                    fail("数据行需要类别和数值")
-                try:
-                    value = float(fields[1])
-                except ValueError:
-                    fail("图表数值需要使用数字")
-                c["charts"][0]["points"].append({"label": fields[0], "value": value})
+                if len(fields) != len(c["charts"]) + 1:
+                    fail("每行需要类别和各系列的数值")
+                for chart, v in zip(c["charts"], fields[1:], strict=True):
+                    try:
+                        value = float(v)
+                    except ValueError:
+                        fail("图表数值需要使用数字")
+                    chart["points"].append({"label": fields[0], "value": value})
             else:
                 if len(fields) > 3:
                     fail("一项最多三列")

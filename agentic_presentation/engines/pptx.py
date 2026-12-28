@@ -105,6 +105,10 @@ def render_presentation(
                     east = OxmlElement("a:ea")
                     east.set("typeface", item.font_family)
                     paragraph.font._rPr.append(east)
+                if re.search(r"[\u3400-\u9fff]", item.text or ""):
+                    paragraph.font._rPr.set("lang", "zh-CN")
+                    paragraph._p.get_or_add_pPr().set("eaLnBrk", "1")
+                    paragraph._p.get_or_add_pPr().set("hangingPunct", "1")
                 if item.vertical:
                     frame._txBody.bodyPr.set("vert", "eaVert")
                 if item.tracking_em:

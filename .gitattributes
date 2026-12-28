@@ -1,2 +1,3 @@
 agentic_presentation/vendor/*.min.js binary
 agentic_presentation/vendor/*.svg text eol=lf
+agentic_presentation/vendor/smartcrop-*.js text eol=lf

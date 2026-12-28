@@ -18,7 +18,7 @@ agentic-presentation = "agentic_presentation.__main__:main"
 [project.optional-dependencies]
 mcp = ["mcp>=1.15,<2"]
 pdf = ["pdfplumber>=0.11.5"]
-render = ["playwright>=1.49", "pypdfium2>=4", "pywin32>=306; sys_platform == 'win32'"]
+render = ["opencv-python-headless>=4.8", "playwright>=1.49", "pypdfium2>=4", "pywin32>=306; sys_platform == 'win32'"]
 dev = ["pytest>=8.0", "ruff>=0.17", "mcp>=1.15,<2", "reportlab>=4", "pdfplumber>=0.11.5"]
 
 [tool.setuptools.packages.find]

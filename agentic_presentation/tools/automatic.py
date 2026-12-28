@@ -25,7 +25,7 @@ from agentic_presentation.schemas import (
     Subject,
 )
 
-from . import academy, open_design
+from . import academy, artboard, open_design, studio_lab
 from . import design_grammar as grammar
 from .atomic import Compose, compose_atomic_slide
 from .atomic_catalog import LAYOUTS, AtomicContent, Lookup, find_atomic_layouts
@@ -73,6 +73,7 @@ class Trial(StrictModel):
     source: str | None = None
     native_shapes: int = 0
     preference: float = 0
+    diagnostics: dict[str, float] = Field(default_factory=dict)
     score: float | None = None
     rejected: list[str] = Field(default_factory=list)
     reasons: list[str] = Field(default_factory=list)
@@ -353,7 +354,9 @@ def assess(slide, browser, trial, photo):
     trial.signature = tuple(values.getpixel((x, y)) for y in range(5) for x in range(8))
     trial.brightness = round(sum(trial.signature) / len(trial.signature) / 255, 3)
     texts = [e for e in slide.elements if e.type == "text"]
-    if photo is not None and not trial.variant.startswith(("bleed-", "edu", "apple-photo")):
+    if photo is not None and not trial.variant.startswith(
+        ("bleed-", "edu", "apple-photo", "keynote-")
+    ):
         # No text overlays in these candidates. Skip re-encoding the picture in glyph masks.
         browser.evaluate("()=>{document.images[0].style.visibility='hidden'}")
     samples = probe(browser, slide)
@@ -380,6 +383,7 @@ def assess(slide, browser, trial, photo):
     )
     score = 55 + min(hierarchy, 3) * 3 + min(5, trial.contrast_min) * 1.3
     score -= grammar.reading_order(browser, slide, trial)
+    score -= studio_lab.evaluate_pixels(screen, trial)
     trial.reasons.append(
         f"字号层级 {hierarchy:.1f} 倍，文字最低局部对比度 {trial.contrast_min:.1f}"
     )
@@ -402,7 +406,7 @@ def assess(slide, browser, trial, photo):
             # Penalize text on visually busy regions, even when it passes contrast.
             e = next(x for x in texts if x.id == "title")
             browser.evaluate("""()=>{document.getElementById("exposure")?.remove();
-              document.querySelectorAll("div").forEach(d=>d.style.visibility="hidden");}""")
+              document.querySelectorAll("div").forEach(d=>{if(d.textContent.trim())d.style.visibility="hidden"});}""")
             base = rgb(png(browser)).convert("L")
             tile = base.crop(
                 (
@@ -411,7 +415,9 @@ def assess(slide, browser, trial, photo):
                     int(96 * (e.x + e.width)),
                     int(96 * (e.y + e.height)),
                 )
-            ).resize((18, 10))
+            )
+            score -= studio_lab.photo_cost(tile, trial)
+            tile = tile.resize((18, 10))
             rough = (
                 sum(
                     abs(tile.getpixel((x, y)) - tile.getpixel((x - 1, y)))
@@ -446,13 +452,23 @@ def assess(slide, browser, trial, photo):
 
 
 def evaluate_trial(
-    folder, spec, browser, key, row, t, name, trial, workspace_id, photo, prepared=None
+    folder, spec, browser, key, row, t, name, trial, workspace_id, photo, prepared=None, lab=None
 ):
     bleed = name.startswith("bleed-")
     for strength in (0.27, 0.68, 0.95) if bleed else (0,):
         plan = prepared or project(folder, key, row, t, name, strength)
+        original = plan
+        if lab and plan.canvas:
+            plan = plan.model_copy(deep=True)
+            lab.refine(folder, plan, row, trial)
         flight = Preflight(workspace_id=workspace_id, plans=[plan], repair=True, snap=0)
         review = check_page(folder, spec, plan, browser, flight)
+        if review.blockers and trial.diagnostics.get("pretext_adjusted"):
+            review = check_page(folder, spec, original, browser, flight)
+            trial.diagnostics.update(pretext_adjusted=0, break_gain=0)
+            trial.diagnostics.pop("crop_x", None)
+            trial.diagnostics.pop("crop_y", None)
+            trial.reasons.append("收窄后出现溢出，退回原行宽")
         if review.blockers:
             trial.rejected = review.blockers[:3]
             return None
@@ -462,7 +478,7 @@ def evaluate_trial(
         if not errors:
             if bleed and strength:
                 trial.reasons.append(f"文字区自动加深 {strength:.0%}")
-            if review.changes:
+            if any(ch.field.startswith("focus") for ch in review.changes):
                 trial.reasons.append("按主体边界修正照片焦点")
             if review.image_fit:
                 kept = min(review.image_fit.values())
@@ -570,7 +586,7 @@ def compose_deck(folder: Path, request: AutoRequest) -> AutoResult:
     decisions = []
     all_trials = []
     plans = []
-    with browser_page(chrome, 40 / 3, 7.5) as browser:
+    with browser_page(chrome, 40 / 3, 7.5) as browser, studio_lab.Studio(browser) as lab:
         for i, (key, row) in enumerate(sources, 1):
             # Transfer a large local file once per slide, keeping the URL in this offline context.
             photo = None
@@ -612,6 +628,10 @@ def compose_deck(folder: Path, request: AutoRequest) -> AutoResult:
                     if style and name == style["id"]:
                         prepared = academy.build(style, sources, i, theme)
                         record.reasons.append(style["label"] + " · " + style["id"])
+                    elif name in artboard.MODES:
+                        prepared = artboard.build(
+                            key, row, name, theme, lab, record, i, len(sources)
+                        )
                     elif name in extra:
                         prepared = open_design.build(key, row, name, theme, browser, record)
                     elif name in decision.candidates and name != "standard":
@@ -629,6 +649,7 @@ def compose_deck(folder: Path, request: AutoRequest) -> AutoResult:
                         request.workspace_id,
                         photo,
                         prepared,
+                        lab,
                     )
                 except ValueError as error:
                     record.rejected = [str(error)[:200]]
@@ -642,6 +663,8 @@ def compose_deck(folder: Path, request: AutoRequest) -> AutoResult:
                         )
                         if key == "steps" and max(len(r.body) for r in row.content.items) > 23:
                             record.preference -= 10
+                    if request.direction in artboard.PROFILES and name in artboard.MODES:
+                        record.preference = 19 if name == extra[0] else 8
                     if request.direction == "editorial" and name in (
                         "poster",
                         "folio",

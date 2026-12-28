@@ -13,9 +13,10 @@ from tkinter.scrolledtext import ScrolledText
 
 from PIL import Image, ImageTk
 
-from .auto import generate, switch
+from .auto import compare, generate, switch
 from .outline import parse_outline
 from .references import catalog, ingest
+from .tools.artboard import PROFILES
 from .tools.automatic import Story, inputs
 from .tools.design_grammar import guide
 from .tools.open_design import DIRECTIONS, LABELS, describe
@@ -166,6 +167,11 @@ class Studio:
             directionbar, values=list(DIRECTIONS), state="readonly", font=(FACE, 10)
         )
         self.direction.current(0)
+        self.versions = {}
+        self.version = tk.StringVar(value="")
+        quick = self.button(header, "三版同看", lambda: self.start(batch=True))
+        quick.pack(side="right", padx=(0, 8))
+        self.editable.append(quick)
         self.direction.pack(side="left", fill="x", expand=True, ipady=4)
         self.direction.bind("<<ComboboxSelected>>", lambda event: self.plan())
         self.accent = None
@@ -225,6 +231,24 @@ class Studio:
         self.swap["state"] = "disabled"
         self.button(nav, "下一页 →", lambda: self.move(1)).pack(side="right")
         self.button(nav, "← 上一页", lambda: self.move(-1)).pack(side="right", padx=6)
+        self.theme_group = tk.Frame(right, bg=PAPER)
+        for key, label in PROFILES.items():
+            rb = tk.Radiobutton(
+                self.theme_group,
+                text=label,
+                indicatoron=False,
+                variable=self.version,
+                value=key,
+                command=self.load_version,
+                font=(FACE, 10),
+                bg=PAPER,
+                selectcolor="#D8E6FC",
+                relief="flat",
+                padx=9,
+                pady=5,
+            )
+            rb.pack(side="left", padx=(0, 5))
+        self.button(self.theme_group, "对照页", self.review_page).pack(side="right")
         self.preview = tk.Canvas(right, bg="#E6E9E8", highlightthickness=0, width=360, height=180)
         self.preview.pack(fill="both", expand=True)
         self.preview.bind("<Configure>", lambda e: self.show())
@@ -364,7 +388,8 @@ class Studio:
             messagebox.showerror("请检查大纲", str(exc)[:800])
 
     def example_path(self):
-        return self.home / "samples" / "night.md"
+        example = self.home / "samples" / "open-night.md"
+        return example if example.exists() else self.home / "samples" / "night.md"
 
     def sample(self):
         src = self.example_path()
@@ -402,7 +427,7 @@ class Studio:
     def help(self):
         messagebox.showinfo(
             "输入格式",
-            "每页以 # 标题 开始，下一行填写正文。章节过渡页另起一行写「章节 01」。\n> 眉题    @ 来源    ![](图片名.jpg)   各占一行。\n\n并列要点用 - 标题 | 内容\n有序步骤用 1. 标题 | 内容\n指标用 - 名称 | 数值 | 说明\n图表先写 图表 名称 | 单位，再逐行写 - 标签 | 数值\n\n三栏标题最多 10 字，每栏正文最多 40 字。\n图片放在所选目录，使用本地 PNG 或 JPEG。\n也可打开结构化 JSON，输入区可直接编辑。",
+            "每页以 # 标题 开始，下一行填写正文。章节过渡页另起一行写「章节 01」。\n> 眉题    @ 来源    ![](图片名.jpg)   各占一行。\n\n并列要点用 - 标题 | 内容\n有序步骤用 1. 标题 | 内容\n指标用 - 名称 | 数值 | 说明\n图表先写 图表 名称 | 单位，再逐行写 - 标签 | 数值\n构成 名称 | 单位 可使用圆环图\n双图 基期 | 目标 | 单位 后接 - 标签 | 基期值 | 目标值\n仅当项目互斥且可相加时把「双图」改为「拆解」。\n「三版同看」并排试排三种预设，保留指定主色。\n\n三栏标题最多 10 字，每栏正文最多 40 字。\n图片放在所选目录，使用本地 PNG 或 JPEG。\n也可打开结构化 JSON，输入区可直接编辑。",
         )
 
     def gallery(self):
@@ -463,8 +488,10 @@ class Studio:
             selected = name == page["selected"]
             label = MODES.get(name, name)
             source = (t.get("source") or "").split("/")[0]
-            if source:
-                label += "  ·  " + ("AntV" if source == "@antv" else "Slidev")
+            if source in {"@antv", "slidevjs", "apache"}:
+                label += (
+                    "  ·  " + {"@antv": "AntV", "slidevjs": "Slidev", "apache": "ECharts"}[source]
+                )
             if selected:
                 label = "当前  ·  " + label
             with Image.open(BytesIO(base64.b64decode(t["thumbnail"]))) as img:
@@ -488,7 +515,23 @@ class Studio:
         popup.grab_set()
         return popup
 
-    def start(self, variant=None):
+    def review_page(self):
+        import webbrowser
+
+        if self.versions and not self.running:
+            webbrowser.open(self.review.as_uri())
+
+    def load_version(self):
+        if self.running or not self.versions:
+            return
+        self.path = self.versions[self.version.get()]
+        self.results = json.loads((self.path.parent / "selection.json").read_text(encoding="utf8"))
+        self.advice = []
+        self.export["state"] = "normal"
+        self.status["text"] = "已切到" + PROFILES[self.version.get()] + "，页码保持不变。"
+        self.show()
+
+    def start(self, variant=None, *, batch=False):
         if self.running:
             return
         previous = self.path
@@ -500,6 +543,13 @@ class Studio:
                 return
             self.position = 0
         assets = self.assets
+        palette = THEMES[self.select.get()]
+        active = self.version.get()
+        versions = self.versions.copy()
+        self.theme_group.pack_forget()
+        if not variant:
+            self.versions = {}
+            self.version.set("")
         self.path = None
         self.advice = []
         self.running = True
@@ -529,8 +579,15 @@ class Studio:
 
         def run():
             try:
-                if variant:
+                if batch:
+                    path = compare(story, assets, self.home / "runs", progress, theme=palette)
+                elif variant:
                     path = switch(previous, self.position, variant, progress)
+                    if versions:
+                        from .comparison import build_review
+
+                        versions[active] = path
+                        build_review(versions, path.parent / "compare.html")
                 else:
                     path = generate(story, assets, self.home / "runs", progress, gallery=True)
                 self.events.put(("ok", path))
@@ -554,6 +611,8 @@ class Studio:
             self.direction["state"] = "readonly"
             if state == "error":
                 value, self.path = value
+                if self.versions:
+                    self.theme_group.pack(before=self.preview, fill="x", pady=(0, 6))
                 if self.path:
                     self.export["state"] = "normal"
                 self.status["text"] = "本次未能完成，原文件保留。"
@@ -562,6 +621,16 @@ class Studio:
                 self.show()
                 messagebox.showerror("自动排版", value[:1000])
             else:
+                if isinstance(value, dict):
+                    self.versions = value
+                    self.version.set("briefing")
+                    value = self.versions["briefing"]
+                    self.review = value.parent.parent / "compare.html"
+                elif self.versions:
+                    self.versions[self.version.get()] = value
+                    self.review = value.parent / "compare.html"
+                if self.versions:
+                    self.theme_group.pack(before=self.preview, fill="x", pady=(0, 6))
                 self.path = value
                 self.results = json.loads(
                     (value.parent / "selection.json").read_text(encoding="utf8")
