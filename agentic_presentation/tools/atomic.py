@@ -110,7 +110,7 @@ class Page:
             size -= 1
         # A small type adjustment avoids leaving a short fragment on its own line.
         if key == "title" and lines > 1 and line_count(value, w, size) > 1:
-            for candidate_size in range(size - 1, max(12, int(size * 0.79)), -1):
+            for candidate_size in range(int(size) - 1, max(12, int(size * 0.79)), -1):
                 if line_count(value, w, candidate_size) == 1:
                     size = candidate_size
                     break

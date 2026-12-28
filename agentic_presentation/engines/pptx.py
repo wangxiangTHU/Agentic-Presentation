@@ -12,11 +12,37 @@ from pptx.enum.text import MSO_ANCHOR, MSO_AUTO_SIZE, PP_ALIGN
 from pptx.oxml.xmlchemy import OxmlElement
 from pptx.util import Inches, Pt
 
-from agentic_presentation.schemas import ElementType, SlideIR
+from agentic_presentation.schemas import FADE_STOPS, ElementType, SlideIR
 
 
 def _rgb(value: str) -> RGBColor:
     return RGBColor.from_string(value.removeprefix("#"))
+
+
+def _shade(shape, item):
+    # An editable native linear fill, preserving the full picture below it.
+    fill = OxmlElement("a:gradFill")
+    stops = OxmlElement("a:gsLst")
+    fill.append(stops)
+    for percent, weight in FADE_STOPS:
+        stop = OxmlElement("a:gs")
+        stop.set("pos", str(percent * 1000))
+        color = OxmlElement("a:srgbClr")
+        color.set("val", item.fill[1:])
+        alpha = OxmlElement("a:alpha")
+        alpha.set("val", str(round(weight * item.strength * 100000)))
+        color.append(alpha)
+        stop.append(color)
+        stops.append(stop)
+    line = OxmlElement("a:lin")
+    line.set(
+        "ang", str(60000 * {"left": 0, "top": 90, "right": 180, "bottom": 270}[item.fade_from])
+    )
+    line.set("scaled", "0")
+    fill.append(line)
+    shape._element.spPr.insert_element_before(
+        fill, "a:ln", "a:effectLst", "a:effectDag", "a:extLst"
+    )
 
 
 def render_presentation(
@@ -97,7 +123,9 @@ def render_presentation(
                 shape = slide.shapes.add_shape(kind, x, y, w, h)
                 if item.radius:
                     shape.adjustments[0] = min(0.5, item.radius / min(item.width, item.height))
-                if item.fill:
+                if item.fade_from:
+                    _shade(shape, item)
+                elif item.fill:
                     shape.fill.solid()
                     shape.fill.fore_color.rgb = _rgb(item.fill)
                 shape.line.fill.background()

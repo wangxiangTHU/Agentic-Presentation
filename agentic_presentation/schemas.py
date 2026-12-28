@@ -201,7 +201,12 @@ class PhotoFrame(Frame, ImagePlacement):
     subject: Subject | None = None
 
 
+FADE_STOPS = ((0, 1.0), (40, 0.81), (80, 0.12), (100, 0.0))
+
+
 class Surface(Frame):
+    fade_from: Literal["left", "right", "top", "bottom"] | None = None
+    strength: Unit = 0.9
     radius: float = Field(0, ge=0, le=0.5)
     kind: Literal["rect"]
     fill: Paint
@@ -339,6 +344,8 @@ class ElementType(StrEnum):
 
 
 class SlideElement(ImagePlacement):
+    fade_from: Literal["left", "right", "top", "bottom"] | None = None
+    strength: Unit = 0.9
     vertical: bool = False
     tracking_em: float = Field(0, ge=0, le=0.2)
     radius: float = Field(0, ge=0, le=0.5)

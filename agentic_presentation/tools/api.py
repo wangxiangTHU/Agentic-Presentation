@@ -13,6 +13,7 @@ from .allocation import allocate_deck_layouts
 from .atomic import compose_atomic_slide
 from .atomic_catalog import find_atomic_layouts
 from .atomic_themes import get_theme_tokens
+from .automatic import compose_deck
 from .direction import design_library, recommend_design
 from .editions import get_art_directions
 from .layouts import get_design_system, query_layouts
@@ -98,6 +99,7 @@ TOOLS = {
         query_layouts,
         preflight_canvas,
         allocate_deck_layouts,
+        compose_deck,
         put_slide,
         inspect_slide,
         validate_slide,

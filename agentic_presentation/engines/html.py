@@ -5,10 +5,16 @@ from contextlib import contextmanager
 from html import escape
 from pathlib import Path
 
-from agentic_presentation.schemas import SlideIR
+from agentic_presentation.schemas import FADE_STOPS, SlideIR
 
 
-def html(slide: SlideIR, assets: Path | None) -> str:
+def image_url(path: Path) -> str:
+    data = base64.b64encode(path.read_bytes()).decode("ascii")
+    mime = "image/png" if path.suffix.lower() == ".png" else "image/jpeg"
+    return f"data:{mime};base64,{data}"
+
+
+def html(slide: SlideIR, assets: Path | None, *, defer_media=False) -> str:
     t = slide.tokens
     body = [
         f"""<!doctype html><meta charset="utf-8">
@@ -22,16 +28,27 @@ div,img {{position:absolute;object-fit:contain;white-space:pre-wrap;overflow-wra
         box = f"left:{el.x}in;top:{el.y}in;width:{el.width}in;height:{el.height}in"
         key = escape(el.id, quote=True)
         if el.type == "image":
-            if assets is None:
+            if assets is None and not defer_media:
                 # Text preflight only. Absolutely positioned media cannot reflow adjacent text.
                 continue
             box += f";object-fit:{el.fit};object-position:{el.focus_x * 100}% {el.focus_y * 100}%"
-            data = base64.b64encode((assets / el.asset).read_bytes()).decode("ascii")
-            mime = "image/png" if el.asset.lower().endswith(".png") else "image/jpeg"
-            body.append(f'<img id="{key}" style="{box}" src="data:{mime};base64,{data}">')
+            if defer_media:
+                body.append(f'<img id="{key}" style="{box}">')
+            else:
+                body.append(f'<img id="{key}" style="{box}" src="{image_url(assets / el.asset)}">')
         elif el.type == "rect":
+            fill = el.fill
+            if el.fade_from:
+                target = {"left": "right", "right": "left", "top": "bottom", "bottom": "top"}[
+                    el.fade_from
+                ]
+                stops = ",".join(
+                    f"{el.fill}{round(el.strength * opacity * 255):02x} {at}%"
+                    for at, opacity in FADE_STOPS
+                )
+                fill = f"linear-gradient(to {target},{stops})"
             body.append(
-                f'<div id="{key}" style="{box};background:{el.fill};border-radius:{el.radius}in"></div>'
+                f'<div id="{key}" style="{box};background:{fill};border-radius:{el.radius}in"></div>'
             )
         elif el.type == "text":
             if el.vertical:
@@ -64,8 +81,10 @@ def browser_page(executable: Path, width: float, height: float):
             browser.close()
 
 
-def measure_overflow(page, source: str) -> list[str]:
+def measure_overflow(page, source: str, *, single_image=None) -> list[str]:
     page.set_content(source, wait_until="load", timeout=15000)
+    if single_image is not None:
+        page.evaluate("src=>{document.images[0].src=src}", single_image)
     return page.evaluate("""async () => {
         await document.fonts.ready;
         await Promise.all(Array.from(document.images, i=>i.decode()));
