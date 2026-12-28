@@ -89,7 +89,9 @@ position、expected_revision 和 edits。下面的 edits 同时更新标题和�
 - **撤回**。向 forget_design_case 提交 workspace_id 和 position 即可，原稿与审查记录保留。
   旧记录失效后也可撤回。再导出会生成新的证据，需重新复核和收录。
 
-各工作区的 design-cases.json 只保存标准分类、页位、版式、主题、结构版本和证据指纹。
+各工作区的 design-cases.json 只保存标准分类、页位、版式、构图、主题、结构版本和证据指纹。
+旧记录缺少 `treatment` 时按 `classic` 读取。检索会排除需要照片但新内容没有照片的构图。
+使用 [整稿选版](deck-direction.md) 的结果复现单页时，同时传入最终的 `layout`、`treatment`、`placement` 与 `theme`。
 查询时会在源工作区重新核对实际文件和审查状态。查询结果只含聚合后的设计组合与计数。
 原始文案、文件名、图片、审查意见与工作区路径不进入索引。此机制依赖可信本机目录，
 不提供跨用户权限控制。
