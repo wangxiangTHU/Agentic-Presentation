@@ -57,6 +57,10 @@ def render_presentation(
                     east = OxmlElement("a:ea")
                     east.set("typeface", item.font_family)
                     paragraph.font._rPr.append(east)
+                if item.vertical:
+                    frame._txBody.bodyPr.set("vert", "eaVert")
+                if item.tracking_em:
+                    paragraph.font._rPr.set("spc", str(round(item.tracking_em * size * 100)))
                 paragraph.font.size = Pt(size)
                 paragraph.font.bold = (
                     item.bold if item.bold is not None else item.role in ("title", "metric")

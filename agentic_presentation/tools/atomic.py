@@ -11,11 +11,13 @@ from agentic_presentation.schemas import (
     ImagePlacement,
     PagePlan,
     StrictModel,
+    Subject,
 )
 
 from .atomic_catalog import LAYOUTS, AtomicContent, Lookup, check, find_atomic_layouts
 from .atomic_themes import ThemeKey, ThemeTokens, palettes
 from .composition import clause_width, line_count, text_height
+from .editions import Treatment, apply_treatment
 
 W, H = 40 / 3, 7.5
 
@@ -25,7 +27,10 @@ class Compose(StrictModel):
     purpose: Copy
     content: AtomicContent
     theme: ThemeKey | ThemeTokens
+    treatment: Treatment | None = None
+    source_note: str | None = Field(None, min_length=1, max_length=48, pattern=r"\S")
     placement: ImagePlacement | None = None
+    subject: Subject | None = None
     layout: str | None = Field(None, max_length=48)
     tags: list[str] = Field(default_factory=list, max_length=12)
     evidence: list[Evidence] = Field(default_factory=list, max_length=30)
@@ -41,8 +46,13 @@ class Page:
     """All geometry belongs here. No color literals, preset names or example copy."""
 
     def __init__(
-        self, content: AtomicContent, tokens: ThemeTokens, placement: ImagePlacement | None
+        self,
+        content: AtomicContent,
+        tokens: ThemeTokens,
+        placement: ImagePlacement | None,
+        subject: Subject | None = None,
     ):
+        self.subject = subject
         self.placement = placement or ImagePlacement(fit="cover")
         self.c, self.t = content, tokens
         self.bg = tokens.background
@@ -70,7 +80,7 @@ class Page:
         return key
 
     def image(self, x, y, w, h):
-        self.box("image", "image", x, y, w, h, **self.placement.model_dump())
+        self.box("image", "image", x, y, w, h, subject=self.subject, **self.placement.model_dump())
         self.values["image"] = self.c.image
 
     def text(
@@ -587,7 +597,7 @@ COMPONENTS = {key: getattr(Page, key) for key in LAYOUTS}
 
 
 def compose_atomic_slide(root: Path, request: Compose) -> Composed:
-    """Compile a 16:9 component from its typed slots and a separate theme key or token object. Omit layout for unambiguous retrieval. Pass plan to preflight_canvas, then put_slide. Does not save or rewrite copy."""
+    """Compile a 16:9 component from its typed slots and a separate theme key or token object. Omit layout for unambiguous retrieval. For optional treatments and source_note see get_art_directions. Pass normalized subject bounds to protect the image. Pass plan to preflight_canvas, then put_slide. Does not save or rewrite copy."""
     key = request.layout
     if key is None:
         found = find_atomic_layouts(root, Lookup(content=request.content, tags=request.tags))
@@ -613,10 +623,15 @@ def compose_atomic_slide(root: Path, request: Compose) -> Composed:
             )
         )
     t = palettes()[request.theme] if isinstance(request.theme, str) else request.theme
-    if request.placement and not request.content.image:
+    if (request.placement or request.subject) and not request.content.image:
         raise ValueError("Image placement requires an image slot")
-    page = Page(request.content, t, request.placement)
-    COMPONENTS[key](page)
+    page = Page(request.content, t, request.placement, request.subject)
+    if request.treatment:
+        apply_treatment(page, key, request.treatment, request.source_note)
+    elif request.source_note is not None:
+        raise ValueError("Choose a treatment with dedicated source space")
+    else:
+        COMPONENTS[key](page)
     plan = PagePlan(
         slide_id=request.slide_id,
         title=request.content.title,

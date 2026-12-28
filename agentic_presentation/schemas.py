@@ -176,6 +176,8 @@ Font = Annotated[str, Field(pattern=r"^[\w -]{1,64}$")]
 
 
 class TextFrame(Frame):
+    vertical: bool = False
+    tracking_em: float = Field(0, ge=0, le=0.2)
     font_family: Font | None = None
     kind: Literal["text"]
     size: PointSize
@@ -337,6 +339,8 @@ class ElementType(StrEnum):
 
 
 class SlideElement(ImagePlacement):
+    vertical: bool = False
+    tracking_em: float = Field(0, ge=0, le=0.2)
     radius: float = Field(0, ge=0, le=0.5)
     font_family: Font | None = None
     id: str

@@ -14,6 +14,7 @@ from .atomic import compose_atomic_slide
 from .atomic_catalog import find_atomic_layouts
 from .atomic_themes import get_theme_tokens
 from .direction import design_library, recommend_design
+from .editions import get_art_directions
 from .layouts import get_design_system, query_layouts
 from .pages import inspect_slide, put_slide, validate_slide
 from .preflight import preflight_canvas
@@ -86,6 +87,7 @@ TOOLS = {
         get_capabilities,
         find_atomic_layouts,
         get_theme_tokens,
+        get_art_directions,
         compose_atomic_slide,
         design_library,
         recommend_design,

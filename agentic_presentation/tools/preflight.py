@@ -204,6 +204,21 @@ def balance(browser, frame):
 def fit_text(browser, report, frame, width, repair):
     plan = report.plan
     value = plan.title if frame.id == "title" else plan.content[frame.id]
+    if frame.vertical:
+        # Horizontal line wrapping and width balancing are not valid for vertical-rl.
+        # Chromium's final scroll-width and scroll-height checks include these frames.
+        if browser is None:
+            report.warnings.append(f"{frame.id}: measure vertical text with Chromium")
+        else:
+            report.lines[frame.id] = browser.evaluate(
+                """id=>{
+                const node=document.getElementById(id),range=document.createRange();
+                range.selectNodeContents(node);
+                return new Set(Array.from(range.getClientRects(),r=>Math.round(r.left))).size;
+            }""",
+                frame.id,
+            )
+        return
     allowed = repair and not frame.locked
     limit = frame.min_size if allowed and frame.min_size else frame.size
     size = frame.size

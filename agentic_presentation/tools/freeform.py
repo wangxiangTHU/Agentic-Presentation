@@ -125,6 +125,8 @@ def compile_canvas(plan: PagePlan, spec: Task) -> SlideIR:
                     align=f.align,
                     font_size=f.size,
                     font_family=f.font_family,
+                    vertical=f.vertical,
+                    tracking_em=f.tracking_em,
                     bold=f.bold,
                 )
             )

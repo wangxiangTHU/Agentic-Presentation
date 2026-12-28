@@ -30,8 +30,14 @@ div,img {{position:absolute;object-fit:contain;white-space:pre-wrap;overflow-wra
             mime = "image/png" if el.asset.lower().endswith(".png") else "image/jpeg"
             body.append(f'<img id="{key}" style="{box}" src="data:{mime};base64,{data}">')
         elif el.type == "rect":
-            body.append(f'<div id="{key}" style="{box};background:{el.fill};border-radius:{el.radius}in"></div>')
+            body.append(
+                f'<div id="{key}" style="{box};background:{el.fill};border-radius:{el.radius}in"></div>'
+            )
         elif el.type == "text":
+            if el.vertical:
+                box += ";writing-mode:vertical-rl;text-orientation:upright"
+            if el.tracking_em:
+                box += f";letter-spacing:{el.tracking_em}em"
             if el.font_family:
                 box += f";font-family:'{el.font_family}'"
             heavy = el.bold if el.bold is not None else el.role in ("title", "metric")

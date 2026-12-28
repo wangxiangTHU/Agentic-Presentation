@@ -28,7 +28,12 @@ description: Create and review editable slides with the local Agentic Presentati
    with slide_id, purpose, content, theme and layout or tags. Keep this source
    payload for later recompilation. Pass the returned plan to preflight_canvas.
    Do not load complete decks or preview galleries as a prompt library.
-   See docs/atomic-layouts.md. Use a free canvas
+   For consulting, poster or Chinese editorial work, call get_art_directions.
+   Supply a palette object as theme. Independently choose an optional treatment
+   for the five supported layouts. Preserve image subjects with normalized
+   subject bounds. Check actual line breaks, especially for vertical Chinese
+   headings. See docs/style-research.md and docs/atomic-layouts.md.
+   Use a free canvas
    when you know where content should go. A canvas needs no layout query.
    Work in inches (13 1/3 by 7.5 for widescreen, 10 by 7.5 for 4:3) and points.
    Set slide_id, title, purpose, role, content and canvas.layers. Omit components

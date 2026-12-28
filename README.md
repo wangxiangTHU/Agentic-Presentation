@@ -16,6 +16,10 @@
 完成下方环境安装后，执行 `python -m examples.atomic_gallery` 可批量验证 60 个组合。
 [单页样例](examples/atomic_examples.py)只用于验证，主题和组件代码都不依赖样例。原有自由画布和预设接口继续可用。
 
+[咨询简报、瑞士海报和中文书页](docs/style-research.md)展示如何分别控制视觉主题与版式。
+调用 `get_art_directions` 获取三套独立令牌，把任一令牌对象和可选的 `treatment` 交给
+`compose_atomic_slide`。封面、图表、图文、指标和结尾支持新排版，纯中文短标题可以原生竖排。
+
 ## 从行业、任务和审美开始
 
 在画第一张草图前调用 `design_library` 和 `recommend_design`。
