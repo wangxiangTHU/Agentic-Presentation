@@ -11,6 +11,8 @@ from agentic_presentation.schemas import StrictModel
 
 from .layouts import get_design_system, query_layouts
 from .pages import inspect_slide, put_slide, validate_slide
+from .quality import apply_slide_patch, get_task_status, record_review, validate_deck
+from .rendering import export_pptx, render_deck, render_slide
 from .source import inspect_source, list_assets
 from .workspace import (
     Workspace,
@@ -72,6 +74,13 @@ TOOLS = {
         put_slide,
         inspect_slide,
         validate_slide,
+        render_slide,
+        render_deck,
+        export_pptx,
+        apply_slide_patch,
+        record_review,
+        validate_deck,
+        get_task_status,
     )
 }
 
