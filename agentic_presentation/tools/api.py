@@ -9,6 +9,8 @@ from pydantic import Field, ValidationError
 
 from agentic_presentation.schemas import StrictModel
 
+from .layouts import get_design_system, query_layouts
+from .pages import inspect_slide, put_slide, validate_slide
 from .source import inspect_source, list_assets
 from .workspace import (
     Workspace,
@@ -65,6 +67,11 @@ TOOLS = {
         create_presentation_workspace,
         list_assets,
         inspect_source,
+        get_design_system,
+        query_layouts,
+        put_slide,
+        inspect_slide,
+        validate_slide,
     )
 }
 

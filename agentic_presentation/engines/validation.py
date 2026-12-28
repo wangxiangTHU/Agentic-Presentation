@@ -1,31 +1,77 @@
-"""Deterministic slide geometry and structural validation."""
-from agentic_presentation.schemas import CritiqueIR, CritiqueIssue, CritiqueSeverity, SlideIR
+"""Deterministic layout checks, including installed font families."""
+
+import shutil
+import subprocess
+import sys
+from itertools import combinations
+
+from agentic_presentation.schemas import CritiqueIR, CritiqueIssue, SlideIR
+
+
+def font_available(family: str) -> bool:
+    if sys.platform == "win32":
+        import winreg
+
+        for hive in (winreg.HKEY_LOCAL_MACHINE, winreg.HKEY_CURRENT_USER):
+            try:
+                with winreg.OpenKey(
+                    hive, r"SOFTWARE\Microsoft\Windows NT\CurrentVersion\Fonts"
+                ) as key:
+                    for index in range(winreg.QueryInfoKey(key)[1]):
+                        name = winreg.EnumValue(key, index)[0].split(" (")[0]
+                        if family.casefold() in name.casefold().split(" & "):
+                            return True
+            except OSError:
+                continue
+        return False
+    if shutil.which("fc-list"):
+        names = subprocess.check_output(["fc-list", ":", "family"], timeout=8).decode(
+            errors="replace"
+        )
+        return family.casefold() in names.casefold().replace(",", "\n").splitlines()
+    from PIL import ImageFont
+
+    try:
+        return ImageFont.truetype(family + ".ttf", 14).getname()[0].casefold() == family.casefold()
+    except OSError:
+        return False
 
 
 def validate_slide(slide: SlideIR) -> CritiqueIR:
-    issues: list[CritiqueIssue] = []
-    ids: set[str] = set()
-    for element in slide.elements:
-        if element.id in ids:
-            issues.append(CritiqueIssue(
-                code="duplicate_element_id", severity=CritiqueSeverity.ERROR,
-                message=f"Duplicate element id: {element.id}", element_id=element.id
-            ))
-        ids.add(element.id)
-        if element.x + element.width > slide.width or element.y + element.height > slide.height:
-            issues.append(CritiqueIssue(
-                code="element_out_of_bounds", severity=CritiqueSeverity.ERROR,
-                message="Element exceeds slide boundaries.", element_id=element.id,
-                suggested_fix="Resize or reposition this element."
-            ))
-        if element.type == "text" and not (element.text or "").strip():
-            issues.append(CritiqueIssue(
-                code="empty_text", severity=CritiqueSeverity.WARNING,
-                message="Text element is empty.", element_id=element.id
-            ))
+    issues = []
+
+    def issue(code, message, element_id=None):
+        issues.append(
+            CritiqueIssue(
+                code=code, message=message, element_id=element_id, severity="error", blocking=True
+            )
+        )
+
+    ids = set()
+    for el in slide.elements:
+        if el.id in ids:
+            issue("duplicate_element_id", f"Duplicate ID: {el.id}", el.id)
+        ids.add(el.id)
+        if el.x + el.width > slide.width + 1e-6 or el.y + el.height > slide.height + 1e-6:
+            issue("element_out_of_bounds", "Element exceeds slide boundaries", el.id)
+        if el.type == "text" and not (el.text or "").strip():
+            issue("empty_text", "Text element is empty", el.id)
+        if el.type == "image" and not el.asset:
+            issue("missing_asset", "No asset bound", el.id)
+    for a, b in combinations(slide.elements, 2):
+        if "background" in (a.role, b.role):
+            continue
+        if (
+            min(a.x + a.width, b.x + b.width) - max(a.x, b.x) > 1e-6
+            and min(a.y + a.height, b.y + b.height) - max(a.y, b.y) > 1e-6
+        ):
+            issue("overlap", f"Overlaps {b.id}", a.id)
+    if not slide.elements:
+        issue("empty_slide", "No elements")
+    if any(el.type == "text" for el in slide.elements) and not font_available(
+        slide.tokens.font_family
+    ):
+        issue("missing_font", slide.tokens.font_family)
     return CritiqueIR(
-        slide_id=slide.slide_id,
-        issues=issues,
-        passed=not any(i.severity == CritiqueSeverity.ERROR for i in issues),
-        summary=f"{len(issues)} issue(s) detected."
+        slide_id=slide.slide_id, issues=issues, passed=not issues, summary=f"{len(issues)} issue(s)"
     )

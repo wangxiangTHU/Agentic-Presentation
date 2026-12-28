@@ -11,7 +11,7 @@ from uuid import uuid4
 
 from pydantic import Field
 
-from agentic_presentation.schemas import StrictModel
+from agentic_presentation.schemas import ContentIR, DesignIR, StrictModel
 
 TaskId = Annotated[str, Field(pattern=r"^[0-9a-f]{32}$")]
 FileName = Annotated[str, Field(pattern=r"^[\w-][\w .-]{0,115}\.[a-zA-Z0-9]{1,8}$")]
@@ -85,6 +85,8 @@ class Task(StrictModel):
     aspect: Aspect = "16:9"
     language: str = Field(default="en", min_length=1, max_length=32)
     format: Literal["pptx"] = "pptx"
+    design: DesignIR = Field(default_factory=DesignIR)
+    content: ContentIR | None = None
 
 
 class Workspace(StrictModel):
