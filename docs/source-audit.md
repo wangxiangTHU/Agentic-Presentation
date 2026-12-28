@@ -66,6 +66,8 @@ Demo 的 [evaluate](../agentic_presentation/tools/pages.py#L65-L109)按任务、
 
 ## 2. Dashi 如何让同一份事实适配多个版式
 
+> 以下对比记录的是基线提交。后续版本已独立实现[布局筛选](../agentic_presentation/tools/layouts.py)和[整稿分配](../agentic_presentation/tools/allocation.py)，[示例](../examples/demo.py)默认开启。复现旧导出实验时使用 `--classic`。
+
 ### 从输入校验到整稿分配
 
 1. [validatePageContentPack](https://github.com/chuspeeism/dashi-ppt-skill/blob/d2b75389ca056a3a8fb5b997b79a098acce0c189/skills/dashi-ppt/project/src/variant-contract.mjs#L123-L201)要求条目有稳定、唯一的 ID。同一 ID 出现在条目和图表时，标签、数值和单位必须一致。[resolveContentMap](https://github.com/chuspeeism/dashi-ppt-skill/blob/d2b75389ca056a3a8fb5b997b79a098acce0c189/skills/dashi-ppt/project/src/variant-contract.mjs#L69-L120)把目标字段映射到源路径。测试把同一项分别写成 28 和 29，校验报冲突。映射到不存在的字段会抛错。
@@ -142,7 +144,7 @@ npm.cmd ci --prefix $skill --ignore-scripts --no-audit --no-fund
 $env:NODE_PATH = (Resolve-Path "$skill/node_modules").Path
 $env:DEEPPRESENTER_CHROMIUM = (python -c "from agentic_presentation.tools.workspace import browser_path; print(browser_path())")
 $root = Join-Path ([IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString())
-$run = python -m examples.demo --root $root | ConvertFrom-Json
+$run = python -m examples.demo --classic --root $root | ConvertFrom-Json
 $demo = Join-Path $root $run.workspace_id
 $out = Join-Path $root 'converted'
 

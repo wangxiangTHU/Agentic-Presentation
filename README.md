@@ -16,11 +16,47 @@ python -m examples.demo
   `python -m playwright install chromium`，也可用 `PRESENTATION_CHROME` 指定可执行文件。
 - 示例选择微软雅黑、Noto Sans CJK SC、苹方或文泉驿正黑。Linux 上可安装
   `fonts-noto-cjk`。导出后回读需要 PATH 中的 `soffice` 或 Windows 桌面版 PowerPoint。
-- 示例使用虚构的仓库发货数据，按顺序创建三页、渲染、只改第二页标题、重新渲染、
-  导出并检查。终端会打印工作区 ID、可编辑文件及对照图路径。
+- 示例使用虚构的仓库发货数据。先为三页筛选版式，在浏览器里测量文字，再按整稿分配。
+  写入页面后只改第二页标题，检查其余两页的预览证据是否保持有效，最后导出。
+  终端会打印工作区 ID、候选和入选版式、可编辑文件及对照图路径。
   对照图左侧是 HTML，右侧是 Office 实际回读结果。
 - `complete: false` 表示审查尚未完成。示例不生成虚假的审查记录。
   缺少 Office 时仍能生成草稿，但没有回读证据就不能通过交付检查。
+
+## 用同样的输入比较排版
+
+```sh
+python -m examples.demo --classic
+python -m examples.demo
+python -m examples.demo --repeat-chart
+```
+
+前两次沿用同一组内容，依次输出原始固定版式与整稿选版结果。第三次把同一组四项数据
+连续使用三次，观察逐页首选与全稿安排的区别。每次创建独立工作区，结果保存在
+工作区的 `answer.pptx`。Office 回读后的逐页画面保存在 `qa/office-N.png`。
+
+在 Windows 的微软雅黑、Chrome 和 PowerPoint 环境下，默认示例三页分别有 2、3、3
+个可用候选，依次选中深色封面、纵向柱图、左侧标题配右侧行动清单。
+重复图表用例中，三页的单页首选都是纵向柱图，整稿依次采用横条末端标值、
+纵向柱图和标签上置横条图。切换字体或画幅后，候选集可能变化。
+
+| 工具 | 输入与行为 |
+|---|---|
+| `query_layouts` | 不传 plan 时列出原有角色契约。传入 plan、aspect、design 时额外返回 ranking，含候选版式、评分、容量、绑定及淘汰原因 |
+| `allocate_deck_layouts` | 提供 workspace_id 与按页序排列的 plans。可指定 seed 和 measure_text。按工作区的实际主题和画幅筛选，返回每页 selected 和整稿 blockers |
+| `put_slide` | 把 selected 写入原 plan 的 layout_id 再提交。存储时重新检查容量和绑定，未指定 layout_id 时仍用固定版式 |
+| `apply_slide_patch` | 按原组件 ID 修改内容并沿用已选版式。若内容超出容量，先重新查询，再带当前版本换版 |
+
+12 种布局覆盖开场、列表、分栏、网格、条形图、柱形图和图文页。筛选时检查组件类型、
+必填数量、文字长度、可用宽高和图片槽。所有内容必须能按原 ID 写入。用
+`measure_text=true` 可让 Chromium 逐个检查候选版式是否溢出，示例已开启。
+评分考虑角色与换行，整稿分配最多保留 48 条候选序列，并降低临近页面重复排法的得分。
+同一输入、环境和种子可复现。仅有一个可用版式也能选用。指定 layout_id 即锁定该页。
+如果没有合适的版式，返回 `ready=false` 及原因，保留原稿，交由宿主决定是否拆页。
+
+算法根据 [Dashi 公开契约的隔离实验](docs/source-audit.md)独立实现。
+不依赖其源码、模板和导出程序。候选评分用于排序，不代表视觉质量已经通过审查。
+换版、改字和导出后的实际效果仍需检查。
 
 ## 接入本地 MCP
 

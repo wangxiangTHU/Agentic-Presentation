@@ -8,9 +8,9 @@ remain optional examples with unimplemented model hooks.
 | Area | Available | Limits |
 |---|---|---|
 | Sources | UTF-8 Markdown and text, one PDF page, ruled tables, embedded image crops, nearby text and source positions | No OCR, vector chart reconstruction, formula recognition or fact checking |
-| Design | 14 roles, semantic tags, typed slots, density limits, one configurable theme and two aspect ratios | The host chooses the design and supplies the content |
-| Layout | Canonical values bound to stable IDs, server-calculated geometry, targeted value replacement | One binding per component. No arbitrary scripts or CSS |
-| Charts | Two to five nonnegative bars mapped to editable shapes and text, or a supplied raster chart | No linked Excel data sheet. A raster chart remains a picture |
+| Design | 14 roles, 12 alternate layouts, semantic tags, typed slots, density limits, one configurable theme and two aspect ratios | The host chooses the design and supplies the content |
+| Layout | Content-fit scoring, optional browser measurements, deck-wide allocation, stable IDs and targeted replacement | Up to six components. No automatic rewriting or splitting. The host persists the selected layout |
+| Charts | Two to five nonnegative bars in the classic layout, up to six in the smart horizontal layouts, up to five columns, or supplied images | No linked Excel data sheet. A raster chart remains a picture |
 | Preview | Offline Chromium screenshot, overflow detection and contact sheets | Font family checks cannot guarantee all glyphs exist |
 | Export | Native PPTX text, shapes and pictures, package checks, Office comparison images | Local Office renderer required for complete delivery |
 | Review | Input, asset, PNG, HTML and PPTX fingerprints, structured host reviews, fresh validation | A trusted host must actually inspect the images. Pixel differences are diagnostic only |

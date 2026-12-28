@@ -8,7 +8,7 @@ from agentic_presentation.engines.validation import font_available
 from agentic_presentation.tools.api import invoke
 
 
-def demo(root: Path) -> dict:
+def demo(root: Path, *, classic: bool = False, repeat_chart: bool = False) -> dict:
     def call(tool, **args):
         result = invoke(root, tool, args)
         if not result.ok:
@@ -72,28 +72,52 @@ def demo(root: Path) -> dict:
         },
         "components": [{"id": key, "bind": key} for key in ("change", "compare", "decide")],
     }
-    for pos, plan in enumerate((cover, chart, action), 1):
+    plans = [cover, chart, action]
+    if repeat_chart:
+        # Stress the allocator with equal inputs on three consecutive pages.
+        plans = [chart | {"slide_id": f"timing{i}"} for i in range(1, 4)]
+    assignment = None
+    if not classic:
+        assignment = call("allocate_deck_layouts", **deck, plans=plans, seed=7, measure_text=True)
+        if not assignment.ready:
+            raise ValueError(assignment.model_dump_json())
+        plans = [
+            p | {"layout_id": row.selected} for p, row in zip(plans, assignment.pages, strict=True)
+        ]
+    for pos, plan in enumerate(plans, 1):
         result = call("put_slide", **deck, position=pos, plan=plan)
         if not result.validation.passed:
             raise ValueError(result.validation.summary)
-    call("render_deck", **deck)
-    # Change one headline while preserving the data and other slide previews.
-    current = call("inspect_slide", **deck, position=2)
-    call(
-        "apply_slide_patch",
-        **deck,
-        position=2,
-        expected_revision=current.revision,
-        element_id="title",
-        value="等待拣货占了 48 小时中的 28 小时",
-    )
-    previews = call("render_deck", **deck)
+    initial = call("render_deck", **deck)
+    previews = initial
+    if not repeat_chart:
+        # Change one headline while preserving the data and other slide previews.
+        current = call("inspect_slide", **deck, position=2)
+        call(
+            "apply_slide_patch",
+            **deck,
+            position=2,
+            expected_revision=current.revision,
+            element_id="title",
+            value="等待拣货占了 48 小时中的 28 小时",
+        )
+        previews = call("render_deck", **deck)
+        if [a == b for a, b in zip(initial.evidence_ids, previews.evidence_ids, strict=True)] != [
+            True,
+            False,
+            True,
+        ]:
+            raise ValueError("Expected only the revised page to require a fresh preview")
     if previews.overflow:
         raise ValueError(f"Text overflow in {previews.overflow}")
     exported = call("export_pptx", **deck)
     status = call("validate_deck", **deck)
     return {
         **deck,
+        "layouts": [p.get("layout_id", "classic") for p in plans],
+        "candidates": [[c.layout_id for c in row.candidates] for row in assignment.pages]
+        if assignment
+        else [],
         "pptx": exported.path,
         "previews": previews.images,
         "comparison": exported.images,
@@ -106,4 +130,12 @@ def demo(root: Path) -> dict:
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--root", type=Path, default=Path(".presentation-workspaces"))
-    print(json.dumps(demo(parser.parse_args().root), indent=2))
+    parser.add_argument(
+        "--classic", action="store_true", help="Use the original fixed layout for each role"
+    )
+    parser.add_argument(
+        "--repeat-chart",
+        action="store_true",
+        help="Give the allocator three consecutive charts with identical data",
+    )
+    print(json.dumps(demo(**vars(parser.parse_args())), indent=2))

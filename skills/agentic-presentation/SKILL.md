@@ -18,7 +18,15 @@ description: Create and review editable slides with the local Agentic Presentati
    Choose columns for comparable quantities, rows for ordered arguments and
    a bar chart for a common quantitative baseline. Keep units and time windows
    explicit. Vary density between slides and align recurring items consistently.
-5. Call `put_slide` for each 1-based position. Use a unique slide_id and
+5. Prepare plans in slide order. For one page, pass plan, aspect and design
+   to `query_layouts` and check ranking.candidates and ranking.rejected.
+   For a complete deck call `allocate_deck_layouts` with workspace_id, plans,
+   an optional seed and measure_text=true when Chromium is available. A plan
+   with layout_id pins that page. Omit the field for automatic selection.
+   If ready is false, resolve blockers before writing. Keep every source and
+   required fact when adjusting content. The allocator makes no writes.
+   Copy pages[i].selected into plans[i].layout_id and call `put_slide`
+   for each 1-based position. Use a unique slide_id and
    element IDs. The title uses reserved ID `title`. Bind each canonical
    content value once. A chart may use the image-first layout or an entire
    set of bar components. In a bar chart, patch the component ID with a
@@ -43,8 +51,8 @@ description: Create and review editable slides with the local Agentic Presentati
 
 6. Use `inspect_slide` and `validate_slide`. Fix missing assets, invalid
    references and geometry. Use `apply_slide_patch` with position,
-   expected_revision, element_id and value. For layout changes send the
-   revised plan with the current revision to `put_slide`.
+   expected_revision, element_id and value. For layout changes, clear the old pin before ranking, select a compatible
+   layout_id, then send the revised plan and expected_revision to `put_slide`.
 7. Call `render_slide` and inspect the returned PNG. Check headline, labels,
    contrast, clipping, source alignment and readability. An overflow requires
    an edit. Otherwise call `record_review` with position and a review object
