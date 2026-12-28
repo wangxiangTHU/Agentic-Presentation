@@ -53,7 +53,9 @@ def render_presentation(
                 paragraph.line_spacing = Pt(size * 1.2)
                 paragraph.font.name = model.tokens.font_family
                 paragraph.font.size = Pt(size)
-                paragraph.font.bold = item.role in ("title", "metric")
+                paragraph.font.bold = (
+                    item.bold if item.bold is not None else item.role in ("title", "metric")
+                )
                 paragraph.font.color.rgb = _rgb(item.color or model.tokens.foreground)
             elif item.type == ElementType.IMAGE:
                 if (

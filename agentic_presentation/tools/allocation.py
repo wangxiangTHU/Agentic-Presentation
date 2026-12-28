@@ -34,10 +34,10 @@ class Allocation(StrictModel):
     score: int | None = None
 
 
-def sequence(rows: list[list[Candidate]], seed: int) -> tuple[int, list[LayoutId]]:
+def sequence(rows: list[list[Candidate]], seed: int) -> tuple[int, list[LayoutId | None]]:
     """Keep up to 48 whole-deck prefixes. Prioritize fit and avoid monotonous runs."""
     rng = Random(seed)
-    paths: list[tuple[int, tuple[LayoutId, ...], tuple[str, ...]]] = [(0, (), ())]
+    paths: list[tuple[int, tuple[LayoutId | None, ...], tuple[str, ...]]] = [(0, (), ())]
     for row in rows:
         options = []
         for score, keys, families in paths:
@@ -79,8 +79,8 @@ def allocate_deck_layouts(folder: Path, request: AllocationRequest) -> Allocatio
     blockers = []
     ratios = {}
     for position, plan in enumerate(request.plans, 1):
-        for item in plan.components:
-            name = plan.content.get(item.bind)
+        for item in plan.canvas.layers if plan.canvas else plan.components:
+            name = plan.content.get(item.id if plan.canvas else item.bind)
             if item.kind != "image" or not isinstance(name, str) or name in ratios:
                 continue
             asset = safe_child(folder / "assets", name)
@@ -98,7 +98,9 @@ def allocate_deck_layouts(folder: Path, request: AllocationRequest) -> Allocatio
         rankings = [rank_layouts(p, spec, browser=browser, ratios=ratios) for p in request.plans]
     for position, (plan, ranking) in enumerate(zip(request.plans, rankings, strict=True), 1):
         page = Assignment(
-            **ranking.model_dump(), position=position, pinned=plan.layout_id is not None
+            **ranking.model_dump(),
+            position=position,
+            pinned=plan.layout_id is not None or plan.canvas is not None,
         )
         pages.append(page)
         viable = [

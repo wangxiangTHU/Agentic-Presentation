@@ -11,6 +11,7 @@ from agentic_presentation.schemas import (
     Copy,
     CritiqueIssue,
     Identifier,
+    Layer,
     PagePlan,
     StrictModel,
 )
@@ -23,15 +24,30 @@ from .workspace import Workspace, safe_child, save, task
 class Patch(Page):
     expected_revision: str
     element_id: Identifier
-    value: Copy | BarValue
+    value: Copy | BarValue | None = None
+    layer: Layer | None = None
 
 
 def apply_slide_patch(folder: Path, request: Patch) -> Inspection:
-    """Replace one canonical value or the reserved title using the current slide revision."""
+    """Replace one value, the title, or a whole canvas layer by ID using the current revision."""
     old = inspect(folder, request.position)
     plan = old.slide.plan.model_dump()
-    if request.element_id == "title":
+    if (request.value is None) == (request.layer is None):
+        raise ValueError("Supply exactly one value or canvas layer")
+    if request.layer is not None:
+        if not old.slide.plan.canvas or request.element_id != request.layer.id:
+            raise ValueError("Canvas edit must keep the layer ID")
+        layers = plan["canvas"]["layers"]
+        idx = next((i for i, f in enumerate(layers) if f["id"] == request.element_id), None)
+        if idx is None or layers[idx]["kind"] != request.layer.kind:
+            raise ValueError("Unknown layer or changed kind")
+        layers[idx] = request.layer.model_dump()
+    elif request.element_id == "title":
         plan["title"] = request.value
+    elif old.slide.plan.canvas:
+        if request.element_id not in plan["content"]:
+            raise ValueError("Unknown content ID")
+        plan["content"][request.element_id] = request.value
     else:
         item = next((c for c in old.slide.plan.components if c.id == request.element_id), None)
         if not item:

@@ -32,7 +32,8 @@ div,img {{position:absolute;object-fit:contain;white-space:pre-wrap;overflow-wra
         elif el.type == "rect":
             body.append(f'<div id="{key}" style="{box};background:{el.fill}"></div>')
         elif el.type == "text":
-            weight = 700 if el.role in ("title", "metric") else 400
+            heavy = el.bold if el.bold is not None else el.role in ("title", "metric")
+            weight = 700 if heavy else 400
             style = f"{box};text-align:{el.align};font-size:{el.font_size}pt;font-weight:{weight};color:{el.color}"
             body.append(f'<div id="{key}" style="{style}">{escape(el.text)}</div>')
         else:

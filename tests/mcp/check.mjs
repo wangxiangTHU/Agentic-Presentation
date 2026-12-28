@@ -37,6 +37,12 @@ try {
   const {workspace_id} = await call("create_presentation_workspace",{slide_count:1});
   const deck = {workspace_id};
   const page = {...deck,position:1};
+  const free = {slide_id:"author",role:"cover",purpose:"A host supplied layout",title:"Trial",
+    canvas:{layers:[{id:"title",kind:"text",size:32,x:1,y:1,width:8,height:0.1,grow:true}]}};
+  const check = await call("preflight_canvas",{...deck,plans:[free],repair:true});
+  assert.ok(check.ready && check.measured);
+  assert.equal(check.pages[0].changes[0].field,"height");
+  assert.ok(check.pages[0].plan.canvas.layers[0].height > 0.1);
   const allocation = await call("allocate_deck_layouts",{...deck,plans:[plan],measure_text:true});
   assert.ok(allocation.ready && allocation.measured);
   plan.layout_id = allocation.pages[0].selected;

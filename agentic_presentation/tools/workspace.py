@@ -27,6 +27,8 @@ class Capabilities(StrictModel):
     html_screenshot: bool
     image_response: bool = True
     editable_pptx: bool = True
+    free_canvas: bool = True
+    max_canvas_layers: int = 80
     pptx_preview: Literal["powerpoint", "libreoffice"] | None
     aspects: tuple[Aspect, ...] = ("16:9", "4:3")
     model_required_by_server: bool = False

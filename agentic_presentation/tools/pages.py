@@ -111,7 +111,7 @@ def evaluate(folder: Path, spec: Task, plan: PagePlan) -> Inspection:
 
 
 def put_slide(folder: Path, request: Put) -> Inspection:
-    """Create a page in a 1-based position. Replacing it requires its current revision."""
+    """Save a canvas or template at a 1-based position. Replacing it requires its current revision."""
     spec = task(folder)
     if request.position > spec.slide_count:
         raise ValueError("Position exceeds requested slide count")
@@ -133,6 +133,8 @@ def put_slide(folder: Path, request: Put) -> Inspection:
             == plan.slide_id
         ):
             raise ValueError("Duplicate slide ID")
+    if plan.canvas and not result.validation.passed:
+        raise ValueError("Canvas not saved: " + result.validation.issues[0].message)
     save(path, plan)
     return result
 

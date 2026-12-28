@@ -6,7 +6,7 @@ import sys
 from enum import StrEnum
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
 class StrictModel(BaseModel):
@@ -112,6 +112,89 @@ LayoutId = Literal[
 ]
 
 
+Unit = Annotated[float, Field(ge=0, le=1)]
+Paint = Color | Literal["background", "foreground", "accent", "muted", "inverse_accent"]
+PointSize = Annotated[float, Field(ge=9, le=200)]
+
+
+class Subject(StrictModel):
+    """Region to preserve in the source photo. Fractions of width/height from top left."""
+
+    left: Unit
+    top: Unit
+    right: Unit
+    bottom: Unit
+
+    @model_validator(mode="after")
+    def ordered(self):
+        if self.left >= self.right or self.top >= self.bottom:
+            raise ValueError("The subject must have positive width and height")
+        return self
+
+
+class Frame(StrictModel):
+    """Coordinates in inches from the top left. IDs bind directly to content keys."""
+
+    id: Identifier
+    x: float = Field(ge=0, le=20)
+    y: float = Field(ge=0, le=20)
+    width: float = Field(gt=0, le=20)
+    height: float = Field(gt=0, le=20)
+    over: list[Identifier] = Field(default_factory=list, max_length=80)
+    locked: bool = False
+
+
+class TextFrame(Frame):
+    kind: Literal["text"]
+    size: PointSize
+    bold: bool | None = None
+    color: Paint | None = None
+    align: Literal["left", "center", "right"] = "left"
+    grow: bool = False
+    balance: bool = False
+    keep_together: list[Copy] = Field(default_factory=list, max_length=20)
+    min_size: PointSize | None = None
+
+    @model_validator(mode="after")
+    def bounded(self):
+        if self.min_size is not None and self.min_size > self.size:
+            raise ValueError("min_size cannot exceed size")
+        return self
+
+
+class PhotoFrame(Frame, ImagePlacement):
+    kind: Literal["image"]
+    subject: Subject | None = None
+
+
+class Surface(Frame):
+    kind: Literal["rect"]
+    fill: Paint
+
+
+class BarFrame(Frame):
+    """One editable horizontal bar. All bars on this canvas share one scale."""
+
+    kind: Literal["bar"]
+    fill: Paint = "accent"
+    color: Paint = "foreground"
+    size: PointSize = 18
+    label_width: float = Field(default=2.2, gt=0, le=12)
+    value_width: float = Field(default=1.0, gt=0, le=12)
+
+
+Layer = Annotated[TextFrame | PhotoFrame | Surface | BarFrame, Field(discriminator="kind")]
+
+
+class FreeCanvas(StrictModel):
+    """Ordered back to front. Only declared underlays may overlap later layers."""
+
+    layers: list[Layer] = Field(min_length=1, max_length=80)
+    background: Paint | None = None
+    x_guides: list[float] = Field(default_factory=list, max_length=32)
+    y_guides: list[float] = Field(default_factory=list, max_length=32)
+
+
 class PagePlan(StrictModel):
     """Canonical values. An image binding holds the asset filename."""
 
@@ -121,10 +204,40 @@ class PagePlan(StrictModel):
     role: Role
     layout_id: LayoutId | None = None
     tone: Literal["base", "contrast"] = "base"
-    content: dict[Identifier, Copy | BarValue] = Field(default_factory=dict, max_length=6)
+    canvas: FreeCanvas | None = None
+    content: dict[Identifier, Copy | BarValue] = Field(default_factory=dict, max_length=80)
     components: list[Component] = Field(default_factory=list, max_length=6)
     source_claim_ids: list[Identifier] = Field(default_factory=list, max_length=30)
     evidence: list[Evidence] = Field(default_factory=list, max_length=30)
+
+    @model_validator(mode="after")
+    def bindings(self):
+        if self.canvas is None:
+            if len(self.content) > 6:
+                raise ValueError("Use a canvas for more than six content entries")
+            return self
+        if self.layout_id or self.components:
+            raise ValueError("A canvas supplies all geometry. Omit layout_id and components")
+        seen = {}
+        bound = set()
+        for layer in self.canvas.layers:
+            if layer.id in seen:
+                raise ValueError(f"Duplicate layer {layer.id}")
+            for other in layer.over:
+                if seen.get(other) not in ("rect", "image"):
+                    raise ValueError(f"{layer.id}: over must name an earlier rectangle or photo")
+            seen[layer.id] = layer.kind
+            if layer.id == "title" or layer.kind == "rect":
+                continue
+            bound.add(layer.id)
+            value = self.content.get(layer.id)
+            if value is None or (layer.kind == "bar") != isinstance(value, BarValue):
+                raise ValueError(f"{layer.id}: missing or incompatible content")
+            if layer.kind == "image" and not value.lower().endswith((".png", ".jpg", ".jpeg")):
+                raise ValueError(f"{layer.id}: expected a PNG or JPEG asset")
+        if seen.get("title") != "text" or bound != set(self.content):
+            raise ValueError("Provide a title text frame and exactly one layer per content key")
+        return self
 
 
 class DesignTokens(StrictModel):
@@ -179,6 +292,8 @@ class SlideElement(ImagePlacement):
     role: str = "body"
     align: Literal["left", "center", "right"] = "left"
     font_size: float | None = None
+    bold: bool | None = None
+    over: tuple[str, ...] = ()
     color: str | None = None
     fill: str | None = None
     asset: str | None = None

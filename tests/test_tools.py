@@ -58,6 +58,37 @@ def test_protocol(tmp_path):
             key = created.structuredContent["data"]["workspace_id"]
             assets = await session.call_tool("list_assets", {"workspace_id": key})
             assert assets.structuredContent["data"]["files"] == []
+            draft = {
+                "slide_id": "custom",
+                "title": "One idea",
+                "purpose": "Design",
+                "role": "cover",
+                "canvas": {
+                    "layers": [
+                        {
+                            "id": "title",
+                            "kind": "text",
+                            "x": 1,
+                            "y": 1,
+                            "width": 8,
+                            "height": 0.1,
+                            "size": 34,
+                            "grow": True,
+                        }
+                    ]
+                },
+            }
+            proof = await session.call_tool(
+                "preflight_canvas",
+                {"workspace_id": key, "plans": [draft], "measure_text": False, "repair": True},
+            )
+            checked = proof.structuredContent["data"]
+            assert checked["ready"] and checked["pages"][0]["changes"][0]["field"] == "height"
+            saved = await session.call_tool(
+                "put_slide",
+                {"workspace_id": key, "position": 1, "plan": checked["pages"][0]["plan"]},
+            )
+            assert saved.structuredContent["data"]["slide"]["elements"][0]["text"] == "One idea"
 
     asyncio.run(check())
 

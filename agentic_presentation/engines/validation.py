@@ -59,7 +59,7 @@ def validate_slide(slide: SlideIR, *, check_font: bool = True) -> CritiqueIR:
         if el.type == "image" and not el.asset:
             issue("missing_asset", "No asset bound", el.id)
     for a, b in combinations(slide.elements, 2):
-        if "background" in (a.role, b.role):
+        if "background" in (a.role, b.role) or a.id in b.over:
             continue
         if (
             min(a.x + a.width, b.x + b.width) - max(a.x, b.x) > 1e-6

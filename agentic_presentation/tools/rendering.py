@@ -1,5 +1,6 @@
 """Render records bind a specific screenshot to the input and generated files."""
 
+from contextlib import ExitStack
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from uuid import uuid4
@@ -7,7 +8,7 @@ from uuid import uuid4
 from PIL import Image
 from pydantic import Field
 
-from agentic_presentation.engines.html import html, screenshot
+from agentic_presentation.engines.html import browser_page, html, measure_overflow
 from agentic_presentation.engines.office import comparison, roundtrip
 from agentic_presentation.engines.pptx import render_presentation
 from agentic_presentation.schemas import StrictModel
@@ -70,14 +71,12 @@ def preview(folder: Path, pos: int, page: Inspection) -> Preview | None:
     return None
 
 
-def render(folder: Path, pos: int, page: Inspection) -> Preview:
+def render(folder: Path, pos: int, page: Inspection, browser) -> Preview:
     if not page.validation.passed:
         raise ValueError(f"Fix slide {pos} with validate_slide before rendering")
-    chrome = browser_path()
-    if chrome is None:
-        raise ValueError("Install [render] and Chromium or set PRESENTATION_CHROME")
     source = html(page.slide, folder / "assets")
-    image, overflow = screenshot(source, page.slide, chrome)
+    overflow = measure_overflow(browser, source)
+    image = browser.screenshot(type="png")
     files = {f"slide-{pos}.html": source.encode(), f"slide-{pos}.png": image}
     for name, data in files.items():
         atomic(qa(folder, name), data)
@@ -90,10 +89,19 @@ def render(folder: Path, pos: int, page: Inspection) -> Preview:
     return rec
 
 
+def renderer(page: Inspection):
+    chrome = browser_path()
+    if chrome is None:
+        raise ValueError("Install [render] and Chromium or set PRESENTATION_CHROME")
+    return browser_page(chrome, page.slide.width, page.slide.height)
+
+
 def render_slide(folder: Path, request: Page) -> Rendered:
     """Render a fresh PNG. Review this exact evidence ID after checking the image."""
     pos = request.position
-    rec = render(folder, pos, inspect(folder, pos))
+    page = inspect(folder, pos)
+    with renderer(page) as browser:
+        rec = render(folder, pos, page, browser)
     return Rendered(
         images=[str(qa(folder, f"slide-{pos}.png"))],
         evidence_ids=[rec.token()],
@@ -133,10 +141,17 @@ def sheets(folder: Path, paths: list[Path], prefix: str) -> list[Path]:
 
 def render_deck(folder: Path, request: Workspace) -> Rendered:
     """Refresh stale slides and return contact sheets and per-position evidence IDs."""
-    records = [
-        preview(folder, i, page) or render(folder, i, page)
-        for i, page in enumerate(pages(folder), 1)
-    ]
+    records = []
+    # One offline browser per deck. A complete cache hit starts no renderer.
+    with ExitStack() as stack:
+        browser = None
+        for i, page in enumerate(pages(folder), 1):
+            rec = preview(folder, i, page)
+            if rec is None:
+                if browser is None:
+                    browser = stack.enter_context(renderer(page))
+                rec = render(folder, i, page, browser)
+            records.append(rec)
     paths = [qa(folder, f"slide-{i + 1}.png") for i in range(len(records))]
     return Rendered(
         images=list(map(str, sheets(folder, paths, "contact"))),

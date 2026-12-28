@@ -12,6 +12,7 @@ from agentic_presentation.schemas import StrictModel
 from .allocation import allocate_deck_layouts
 from .layouts import get_design_system, query_layouts
 from .pages import inspect_slide, put_slide, validate_slide
+from .preflight import preflight_canvas
 from .quality import apply_slide_patch, get_task_status, record_review, validate_deck
 from .rendering import export_pptx, render_deck, render_slide
 from .source import inspect_source, list_assets
@@ -83,6 +84,7 @@ TOOLS = {
         inspect_source,
         get_design_system,
         query_layouts,
+        preflight_canvas,
         allocate_deck_layouts,
         put_slide,
         inspect_slide,

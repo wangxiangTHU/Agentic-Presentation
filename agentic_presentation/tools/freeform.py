@@ -1,0 +1,170 @@
+"""Compile an author's ordered canvas without reassigning the page to a layout."""
+
+from agentic_presentation.schemas import (
+    BarFrame,
+    BarValue,
+    DesignTokens,
+    Frame,
+    PagePlan,
+    PhotoFrame,
+    SlideElement,
+    SlideIR,
+    Surface,
+    TextFrame,
+)
+
+from .themes import page_tokens
+from .workspace import Task
+
+
+def paint(t: DesignTokens, name: str) -> str:
+    return name if name.startswith("#") else getattr(t, name)
+
+
+def contrast(fg: str, bg: str) -> float:
+    def light(code):
+        channels = [int(code[k : k + 2], 16) / 255 for k in (1, 3, 5)]
+        values = [c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in channels]
+        return sum(c * w for c, w in zip(values, (0.2126, 0.7152, 0.0722), strict=True))
+
+    a, b = light(fg), light(bg)
+    return (max(a, b) + 0.05) / (min(a, b) + 0.05)
+
+
+def intersects(a, b):
+    return (
+        min(a.x + a.width, b.x + b.width) > max(a.x, b.x) + 1e-6
+        and min(a.y + a.height, b.y + b.height) > max(a.y, b.y) + 1e-6
+    )
+
+
+def ground(layer: Frame, previous: list[SlideElement], base: str) -> str | None:
+    """A photo or partial backing needs visual review. Never infer its contrast."""
+    for below in reversed(previous):
+        if not intersects(layer, below) or below.id not in layer.over:
+            continue
+        if (
+            below.type == "rect"
+            and below.x <= layer.x
+            and below.y <= layer.y
+            and below.x + below.width + 1e-6 >= layer.x + layer.width
+            and below.y + below.height + 1e-6 >= layer.y + layer.height
+        ):
+            return below.fill
+        return None
+    return base
+
+
+def compile_canvas(plan: PagePlan, spec: Task) -> SlideIR:
+    scene = plan.canvas
+    if scene is None:
+        raise ValueError("Expected a free canvas")
+    t = page_tokens(spec.design.tokens, plan.tone)
+    paper = paint(t, scene.background or "background")
+    elements = []
+    width = 40 / 3 if spec.aspect == "16:9" else 10
+    bars = [v for v in plan.content.values() if isinstance(v, BarValue)]
+    peak = max((v.value for v in bars), default=0)
+    if bars and (not peak or len({v.label for v in bars}) != len(bars)):
+        raise ValueError("Use distinct bar labels with at least one positive value")
+    spans = [
+        b.width - b.label_width - b.value_width for b in scene.layers if isinstance(b, BarFrame)
+    ]
+    if spans and (min(spans) <= 0 or max(spans) - min(spans) > 1e-6):
+        raise ValueError("All bar tracks must have the same positive length")
+    for f in scene.layers:
+        box = {
+            "id": f.id,
+            "x": f.x,
+            "y": f.y,
+            "width": f.width,
+            "height": f.height,
+            "over": tuple(f.over),
+        }
+        val = plan.title if f.id == "title" else plan.content.get(f.id)
+        if isinstance(f, Surface):
+            elements.append(SlideElement(**box, type="rect", role="surface", fill=paint(t, f.fill)))
+        elif isinstance(f, PhotoFrame):
+            elements.append(
+                SlideElement(
+                    **box,
+                    type="image",
+                    role="image",
+                    asset=val,
+                    fit=f.fit,
+                    focus_x=f.focus_x,
+                    focus_y=f.focus_y,
+                )
+            )
+        elif isinstance(f, TextFrame):
+            ink = paint(t, f.color or "foreground")
+            bg = ground(f, elements, paper)
+            if not f.color and bg and contrast(ink, bg) < 4.5:
+                ink = max(
+                    [t.background, t.foreground, "#FFFFFF", "#000000"],
+                    key=lambda x: contrast(x, bg),
+                )
+            elements.append(
+                SlideElement(
+                    **box,
+                    type="text",
+                    role="title" if f.id == "title" else "body",
+                    text=val,
+                    color=ink,
+                    align=f.align,
+                    font_size=f.size,
+                    bold=f.bold,
+                )
+            )
+        elif isinstance(f, BarFrame):
+            start = f.x + f.label_width
+            ink = paint(t, f.color)
+            label_h = min(f.height, f.size * 1.45 / 72)
+            label_y = f.y + (f.height - label_h) / 2
+            for suffix, x, w, txt in (
+                ("label", f.x, f.label_width, val.label),
+                ("value", start + spans[0], f.value_width, str(val.value).removesuffix(".0")),
+            ):
+                elements.append(
+                    SlideElement(
+                        id=f.id + "." + suffix,
+                        type="text",
+                        x=x,
+                        y=label_y,
+                        width=w,
+                        height=label_h,
+                        role="metric" if suffix == "value" else "label",
+                        align="right" if suffix == "value" else "left",
+                        over=tuple(f.over),
+                        text=txt,
+                        color=ink,
+                        font_size=f.size,
+                    )
+                )
+            if val.value:
+                h = min(f.height * 0.48, f.size / 72 * 0.88)
+                elements.append(
+                    SlideElement(
+                        id=f.id,
+                        type="rect",
+                        role="bar",
+                        fill=paint(t, f.fill),
+                        x=start,
+                        y=label_y + min(label_h, f.size * 1.2 / 72) * 0.5 - h * 0.5,
+                        width=spans[0] * val.value / peak,
+                        height=h,
+                        over=tuple(f.over),
+                    )
+                )
+    return SlideIR(
+        slide_id=plan.slide_id,
+        title=plan.title,
+        purpose=plan.purpose,
+        role=plan.role,
+        width=width,
+        height=7.5,
+        tokens=t.model_copy(update={"background": paper}),
+        plan=plan,
+        elements=elements,
+        source_claim_ids=plan.source_claim_ids,
+    )

@@ -21,6 +21,7 @@ from agentic_presentation.schemas import (
 )
 
 from .composition import Canvas
+from .freeform import compile_canvas
 from .themes import PRESETS, ThemeRequest, page_tokens
 from .workspace import Aspect, Task
 
@@ -197,7 +198,7 @@ class Query(StrictModel):
 
 
 class Candidate(StrictModel):
-    layout_id: LayoutId
+    layout_id: LayoutId | None
     family: str
     score: int
     estimated_lines: dict[str, int]
@@ -231,6 +232,8 @@ def query_layouts(root: Path, request: Query) -> Layouts:
         role = request.plan.role
         spec = Task(slide_count=1, aspect=request.aspect, design=request.design or DesignIR())
         ranking = rank_layouts(request.plan, spec)
+        if request.plan.canvas:
+            return Layouts(layouts=[], ranking=ranking)
     layouts = [
         c
         for c in [*CATALOG.values(), BARS, *PHOTOS.values(), *PAIRS.values(), CALLOUT]
@@ -444,6 +447,28 @@ def rank_layouts(
         rejected={},
         bindings={c.id: c.bind for c in plan.components},
     )
+    if plan.canvas:
+        result.bindings = {k: k for k in plan.content}
+        try:
+            slide = compile_canvas(plan, spec)
+            validation = validate_slide(slide, check_font=False)
+            if not validation.passed:
+                raise ValueError(validation.issues[0].message)
+            if browser is not None and (overflow := measure_overflow(browser, html(slide, None))):
+                raise ValueError(f"Browser overflow in {', '.join(overflow)}")
+            result.candidates.append(
+                Candidate(
+                    layout_id=None,
+                    family="canvas",
+                    score=100,
+                    estimated_lines={},
+                    max_items=80,
+                    media_slots=sum(e.type == "image" for e in slide.elements),
+                )
+            )
+        except ValueError as exc:
+            result.rejected["canvas"] = str(exc)
+        return result
     try:
         contract = check_contract(plan, spec, smart=True)
     except (TypeError, ValueError) as exc:
@@ -532,6 +557,8 @@ def bar_elements(
 
 
 def compile_page(plan: PagePlan, spec: Task) -> SlideIR:
+    if plan.canvas:
+        return compile_canvas(plan, spec)
     if plan.layout_id is not None:
         contract = check_contract(plan, spec, smart=True)
         return project(plan, spec, contract, plan.layout_id)[0]
