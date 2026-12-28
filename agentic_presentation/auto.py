@@ -7,11 +7,34 @@ from pathlib import Path
 
 from .outline import parse_outline
 from .tools.api import invoke
-from .tools.automatic import Story
+from .tools.automatic import AutoResult, Story
 from .tools.workspace import safe_child
 
 
-def generate(story, assets, root, progress=print):
+def switch(path, position, variant, progress=print):
+    """Export one accepted alternative, retaining other pages and the original workspace."""
+    folder = Path(path).parent
+    story = load_story(folder / "input.json")
+    choices = AutoResult.model_validate_json((folder / "selection.json").read_text(encoding="utf8"))
+    if not 0 <= position < len(choices.pages):
+        raise ValueError("页码无效")
+    page = choices.pages[position]
+    trial = next((t for t in page.trials if t.variant == variant), None)
+    if (
+        not trial
+        or not trial.candidate
+        or not trial.rendered
+        or trial.rejected
+        or trial.score is None
+    ):
+        raise ValueError("只能使用已通过检查的版式")
+    page.selected = variant
+    page.manual = True
+    page.plan = trial.candidate
+    return generate(story, folder / "assets", folder.parent, progress, prepared=choices)
+
+
+def generate(story, assets, root, progress=print, *, gallery=False, prepared=None):
     def call(tool, **kw):
         result = invoke(root, tool, kw)
         if not result.ok:
@@ -35,8 +58,12 @@ def generate(story, assets, root, progress=print):
     (folder / "input.json").write_text(
         story.model_dump_json(exclude_none=True, indent=2), encoding="utf8"
     )
-    progress("正在渲染候选并比较整套页面")
-    result = call("compose_deck", **key, **story.model_dump())
+    if prepared is None:
+        progress("正在渲染候选并比较整套页面")
+        result = call("compose_deck", **key, **story.model_dump(), keep_candidates=gallery)
+    else:
+        progress("沿用其他页面，正在复核新版式")
+        result = prepared
     (folder / "selection.json").write_text(result.model_dump_json(indent=2), encoding="utf8")
     for i, page in enumerate(result.pages, 1):
         progress(f"第 {i} 页   {page.layout}   /   {page.selected}")
@@ -47,7 +74,8 @@ def generate(story, assets, root, progress=print):
         raise ValueError(str(deck.overflow))
     progress("正在导出可编辑 PPTX")
     output = call("export_pptx", **key)
-    progress(f"{result.renders} 次候选渲染，{result.sequence_changes} 页根据相邻页面调整。")
+    if prepared is None:
+        progress(f"{result.renders} 次候选渲染，{result.sequence_changes} 页根据相邻页面调整。")
     progress(
         "已回读 " + output.renderer if output.renderer else "未检测到 Office 回读工具，已导出草稿。"
     )
@@ -67,6 +95,11 @@ def main():
     p.add_argument("source", type=Path)
     p.add_argument("--root", type=Path)
     p.add_argument("--assets", type=Path)
+    p.add_argument(
+        "--direction",
+        choices=["auto", "editorial", "diagram", "minimal"],
+        help="构图方向，与主题、强调色独立",
+    )
     p.add_argument("--style", help="构图编号，例如 edu02。与配色独立。")
     p.add_argument("--reference", type=Path, help="仅借鉴参考图的构图")
     p.add_argument(
@@ -98,6 +131,8 @@ def main():
             "距离",
             match["distance"],
         )
+    if args.direction:
+        story.direction = args.direction
     if args.theme:
         story.theme = args.theme
     if args.accent:

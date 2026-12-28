@@ -1,8 +1,10 @@
 """Content-only atomic inputs, rendered candidates and joint sequence selection."""
 
+import base64
 import itertools
 from collections import Counter
 from colorsys import hls_to_rgb, rgb_to_hls
+from io import BytesIO
 from pathlib import Path
 from typing import Literal
 
@@ -23,7 +25,7 @@ from agentic_presentation.schemas import (
     Subject,
 )
 
-from . import academy
+from . import academy, open_design
 from . import design_grammar as grammar
 from .atomic import Compose, compose_atomic_slide
 from .atomic_catalog import LAYOUTS, AtomicContent, Lookup, find_atomic_layouts
@@ -57,14 +59,20 @@ class Story(StrictModel):
     theme: Choice = "auto"
     style: Identifier | None = None
     accent: Color | None = None
+    direction: open_design.Direction = "auto"
 
 
 class AutoRequest(Story, Workspace):
-    pass
+    keep_candidates: bool = False
 
 
 class Trial(StrictModel):
     variant: str
+    thumbnail: str | None = None
+    candidate: PagePlan | None = None
+    source: str | None = None
+    native_shapes: int = 0
+    preference: float = 0
     score: float | None = None
     rejected: list[str] = Field(default_factory=list)
     reasons: list[str] = Field(default_factory=list)
@@ -84,6 +92,7 @@ class PageChoice(StrictModel):
     advice: grammar.Advice | None = None
     layout: str
     selected: str
+    manual: bool = False
     trials: list[Trial]
     plan: PagePlan
 
@@ -338,12 +347,13 @@ def assess(slide, browser, trial, photo):
     trial.attempts += 1
     if errors:
         return ["overflow: " + ", ".join(errors)]
-    screen = rgb(png(browser)).convert("L")
+    picture = rgb(png(browser))
+    screen = picture.convert("L")
     values = screen.resize((8, 5))
     trial.signature = tuple(values.getpixel((x, y)) for y in range(5) for x in range(8))
     trial.brightness = round(sum(trial.signature) / len(trial.signature) / 255, 3)
     texts = [e for e in slide.elements if e.type == "text"]
-    if photo is not None and not trial.variant.startswith(("bleed-", "edu")):
+    if photo is not None and not trial.variant.startswith(("bleed-", "edu", "apple-photo")):
         # No text overlays in these candidates. Skip re-encoding the picture in glyph masks.
         browser.evaluate("()=>{document.images[0].style.visibility='hidden'}")
     samples = probe(browser, slide)
@@ -426,6 +436,11 @@ def assess(slide, browser, trial, photo):
             score += 2
         else:
             score -= 8
+    if trial.thumbnail is not None:
+        picture.thumbnail((480, 270), Image.Resampling.LANCZOS)
+        with BytesIO() as data:
+            picture.save(data, format="JPEG", quality=88)
+            trial.thumbnail = base64.b64encode(data.getvalue()).decode("ascii")
     trial.score = round(score, 2)
     return []
 
@@ -569,23 +584,36 @@ def compose_deck(folder: Path, request: AutoRequest) -> AutoResult:
             viable = []
             # Reuse the existing preflight repair rules for all variants.
             decision = grammar.guide(key, row.content, row.tags, ratio)
+            open_design.describe(decision, key, row.content, row.tags, ratio, request.direction)
             decisions.append(decision)
-            names = ([style["id"]] if style else []) + decision.candidates + list(options(key, row))
+            extra = list(decision.alternatives)
+            names = (
+                ([style["id"]] if style else [])
+                + extra
+                + decision.candidates
+                + list(options(key, row))
+            )
             for name in dict.fromkeys(names):
-                # Compare viable alternatives even when a preferred reference passes.
+                # Never prune an entire family simply because the first two fit.
                 if (
-                    name not in decision.candidates
+                    name.startswith(("bleed-right", "bleed-bottom", "spread-"))
                     and len(viable) >= 2
-                    and name not in {"standard", "bleed-left", "pair", "tally"}
+                    and request.direction != "editorial"
                 ):
                     continue
+                if request.direction == "minimal" and name in ("poster", "folio"):
+                    continue
                 record = Trial(variant=name, layout=key, group=LAYOUTS[key].group)
+                if request.keep_candidates:
+                    record.thumbnail = ""
                 variants.append(record)
                 try:
                     prepared = None
                     if style and name == style["id"]:
                         prepared = academy.build(style, sources, i, theme)
                         record.reasons.append(style["label"] + " · " + style["id"])
+                    elif name in extra:
+                        prepared = open_design.build(key, row, name, theme, browser, record)
                     elif name in decision.candidates and name != "standard":
                         prepared = grammar.compile_choice(key, row, name, theme)
                         record.reasons.append(decision.goal)
@@ -607,12 +635,30 @@ def compose_deck(folder: Path, request: AutoRequest) -> AutoResult:
                     plan = None
                 if plan is not None:
                     if name in decision.candidates:
-                        record.score += 9 if name == decision.candidates[0] else 3
+                        record.preference = 5 if name == decision.candidates[0] else 2
+                    if name in extra:
+                        record.preference = (
+                            (12 if request.direction == "auto" else 17) if name == extra[0] else 6
+                        )
+                        if key == "steps" and max(len(r.body) for r in row.content.items) > 23:
+                            record.preference -= 10
+                    if request.direction == "editorial" and name in (
+                        "poster",
+                        "folio",
+                        "spread-left",
+                        "spread-right",
+                    ):
+                        record.preference = 11
+                    if request.direction == "minimal" and name == "report":
+                        record.preference = 7
                     if style and name == style["id"]:
-                        record.score += 13 if key in {"cover", "divider", "closing"} else 2
+                        record.preference = 26 if key in {"cover", "divider", "closing"} else 16
+                    record.score += record.preference
                     if request.accent and request.accent.upper() != theme.accent:
                         record.reasons.append("为确保可读性，强调色已调整为 " + theme.accent)
                     record.score = round(record.score, 2)
+                    if request.keep_candidates:
+                        record.candidate = plan
                     viable.append((record, plan))
             if photo is not None:
                 photo.dispose()

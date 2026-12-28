@@ -7,6 +7,7 @@ from pydantic import Field
 
 from agentic_presentation.schemas import PagePlan, StrictModel
 
+from . import open_design
 from .academy import AcademicPage, underlays
 from .atomic import H, W
 from .atomic_catalog import LAYOUTS, AtomicContent, check
@@ -18,6 +19,7 @@ class AdviceRequest(StrictModel):
     layout: str
     content: AtomicContent
     tags: list[str] = Field(default_factory=list, max_length=12)
+    direction: open_design.Direction = "auto"
     image_ratio: float | None = Field(None, gt=0)
 
 
@@ -26,6 +28,7 @@ class Advice(StrictModel):
     candidates: list[str]
     references: list[str]
     avoid: str
+    alternatives: dict[str, str] = Field(default_factory=dict)
 
 
 def guide(key, c, tags=(), ratio=None):
@@ -192,7 +195,8 @@ def get_composition_advice(root: Path, request: AdviceRequest) -> Advice:
     issues = check(LAYOUTS[request.layout], request.content)
     if issues:
         raise ValueError(f"{issues[0].path} {issues[0].reason}")
-    return guide(request.layout, request.content, request.tags, request.image_ratio)
+    args = (request.layout, request.content, request.tags, request.image_ratio)
+    return open_design.describe(guide(*args), *args, request.direction)
 
 
 class Sheet(AcademicPage):

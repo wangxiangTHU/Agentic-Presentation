@@ -6,6 +6,14 @@
 
 大纲和配图放在同一目录。桌面版的 Markdown 默认使用中性黑白，导入 JSON 时可沿用大纲中的主题。你也可以选择预设主题、跟随正文配图取色，或点「选主色」指定颜色。为了保证文字可读，过浅或过深的自选色可能调整明度，实际颜色记在 selection.json 中。点击「清除」取消自定义色。
 
+## 比较同一页的不同排法
+
+「表达」和「配色」可分别设置。智能选择会根据图片宽高比、文字长度、步骤顺序与数值特征建议方案。摄影画册偏向大图和跨栏版式，图形叙事偏向节点与章节图形，简洁汇报保留内置简报和常规排法。指定某个参考构图会提高它的选择优先级。
+
+生成后点「换版式」，直接看当前页通过检查的浏览器缩略图。点击喜欢的方案，只重选这一页，保留其他各页，重新导出一份 PPTX 并回读。若要把改过的大纲或配色应用到整份文件，请重新点击「自动排版并生成」。换版式使用上次生成时保存的内容。
+
+「学术示例」的第 8 页可以直接比较阶梯、折线、横排、逐行等流程排法。图片和数字为模拟示例。详细的[组件来源与源码对应表](agentic_presentation/vendor/SOURCES.md)包含实际使用的上游文件、限制与许可。
+
 ## 从内容开始
 
 点击「看排版思路」，先查看每一页适合的表达方式。以「学术示例」为例，分时客流适合共用零基线的竖柱，等候时间和试验场次要分开处理。有先后关系的步骤根据文字长度选择横排或纵排。正文按共同标题基线和层级评分，同一份大纲中的章节过渡页尽量共用构图。修改大纲或切换目录后，可以重新查看思路。
@@ -18,11 +26,11 @@
 
 ## 独立指定构图与颜色
 
-`get_composition_advice` 直接根据原子版式和内容给出结构建议、备选表达、参考来源和应避免的排法。它不依赖配色、工作区或渲染环境。`get_reference_styles` 仅在显式传入 `include_sample_colors=true` 时附上原参考的近似色。`compose_deck` 接受独立的 `style`、`theme` 和 `accent`。命令行和 API 的 auto 主题只参考演示稿自身的配图。
+`get_composition_advice` 直接根据原子版式和内容给出结构建议、备选表达、参考来源和应避免的排法。它不依赖配色、工作区或渲染环境。`get_reference_styles` 仅在显式传入 `include_sample_colors=true` 时附上原参考的近似色。`compose_deck` 接受独立的 `style`、`direction`、`theme` 和 `accent`。命令行和 API 的 auto 主题只参考演示稿自身的配图。
 
 ```powershell
 python -m agentic_presentation.auto samples/academy.md --theme ink --accent "#006B64" --root runs
-python -m agentic_presentation.auto samples/warehouse.json --theme ink --accent "#115893" --root runs
+python -m agentic_presentation.auto samples/warehouse.json --direction auto --theme ink --accent "#115893" --root runs
 python -m agentic_presentation.references incoming --batch 02 --out runs/library.json
 python -m agentic_presentation.auto samples/academy.md --reference incoming/example.jpg --theme consulting --root runs
 python -m agentic_presentation.atlas samples/academy.md --pages 1 3 4 8 --theme ink --root proofs
@@ -98,4 +106,4 @@ python -m agentic_presentation.auto samples/warehouse.json
 python -m agentic_presentation --root ./jobs serve
 ```
 
-MCP 宿主先创建 16:9 工作区并备好 assets，再调用 `compose_deck`，传入 workspace_id 和 pages。每项至少有 content，可带 tags、source_note、subject 和证据字段。返回的 pages 中包含已选 plan 和试排记录。这个接口不覆盖已有页面。要交付时逐页调用 put_slide，接着调用 render_deck 和 export_pptx。宿主侧超时需覆盖多次真实渲染。桌面版和命令行已串联上述步骤。
+MCP 宿主先创建 16:9 工作区并备好 assets，再调用 `compose_deck`，传入 workspace_id 和 pages。每项至少有 content，可带 tags、source_note、subject 和证据字段。返回的 pages 中包含已选 plan 和试排记录。如需取得合格候选的可编辑计划及预览图，另传 keep_candidates=true。默认关闭以控制返回体大小。这个接口不覆盖已有页面。要交付时逐页调用 put_slide，接着调用 render_deck 和 export_pptx。宿主侧超时需覆盖多次真实渲染。桌面版和命令行已串联上述步骤。

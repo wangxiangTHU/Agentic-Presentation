@@ -1,21 +1,24 @@
 """Optional desktop front end. Uses the same API as the CLI, never edits an existing deck."""
 
+import base64
 import json
 import queue
 import shutil
 import threading
 import tkinter as tk
+from io import BytesIO
 from pathlib import Path
 from tkinter import colorchooser, filedialog, messagebox, ttk
 from tkinter.scrolledtext import ScrolledText
 
 from PIL import Image, ImageTk
 
-from .auto import generate
+from .auto import generate, switch
 from .outline import parse_outline
 from .references import catalog, ingest
 from .tools.automatic import Story, inputs
 from .tools.design_grammar import guide
+from .tools.open_design import DIRECTIONS, LABELS, describe
 from .tools.workspace import safe_child
 
 PAPER = "#F5F5F2"
@@ -36,6 +39,7 @@ THEMES = {
     "商务": "consulting",
 }
 MODES = {
+    **LABELS,
     "panorama": "全景横图",
     "facing": "左右对开",
     "inset-photo": "图文留边",
@@ -155,6 +159,15 @@ class Studio:
         self.styles.pack(side="left", fill="x", expand=True, ipady=4)
         self.styles.bind("<<ComboboxSelected>>", self.browse_styles)
         self.load_library()
+        directionbar = tk.Frame(left, bg=PAPER)
+        directionbar.pack(fill="x", pady=(0, 7))
+        self.label(directionbar, "表达  ", 10, True).pack(side="left")
+        self.direction = ttk.Combobox(
+            directionbar, values=list(DIRECTIONS), state="readonly", font=(FACE, 10)
+        )
+        self.direction.current(0)
+        self.direction.pack(side="left", fill="x", expand=True, ipady=4)
+        self.direction.bind("<<ComboboxSelected>>", lambda event: self.plan())
         self.accent = None
         self.advice = []
         self.example_pos = 0
@@ -207,6 +220,9 @@ class Studio:
         nav.pack(fill="x", pady=(0, 8))
         self.caption = self.label(nav, "生成预览", 12, True)
         self.caption.pack(side="left")
+        self.swap = self.button(nav, "换版式", self.gallery)
+        self.swap.pack(side="right", padx=(6, 0))
+        self.swap["state"] = "disabled"
         self.button(nav, "下一页 →", lambda: self.move(1)).pack(side="right")
         self.button(nav, "← 上一页", lambda: self.move(-1)).pack(side="right", padx=6)
         self.preview = tk.Canvas(right, bg="#E6E9E8", highlightthickness=0, width=360, height=180)
@@ -320,13 +336,16 @@ class Studio:
             story.theme = theme
         elif story.theme == "auto" and not text.startswith(("{", "[")):
             story.theme = "ink"
+        if self.direction.current() != 0:
+            story.direction = DIRECTIONS[self.direction.get()]
         if self.accent:
             story.accent = self.accent
         return story
 
     def plan(self):
         try:
-            slides = inputs(None, self.story_from_form().pages, asset_root=self.assets)
+            story = self.story_from_form()
+            slides = inputs(None, story.pages, asset_root=self.assets)
             ideas = []
             for key, row in slides:
                 ratio = None
@@ -336,6 +355,7 @@ class Studio:
                     ) as pic:
                         ratio = pic.width / pic.height
                 advice = guide(key, row.content, row.tags, ratio)
+                describe(advice, key, row.content, row.tags, ratio, story.direction)
                 ideas.append((row.content.title, advice))
             self.advice = ideas
             self.example_pos = 0
@@ -385,39 +405,137 @@ class Studio:
             "每页以 # 标题 开始，下一行填写正文。章节过渡页另起一行写「章节 01」。\n> 眉题    @ 来源    ![](图片名.jpg)   各占一行。\n\n并列要点用 - 标题 | 内容\n有序步骤用 1. 标题 | 内容\n指标用 - 名称 | 数值 | 说明\n图表先写 图表 名称 | 单位，再逐行写 - 标签 | 数值\n\n三栏标题最多 10 字，每栏正文最多 40 字。\n图片放在所选目录，使用本地 PNG 或 JPEG。\n也可打开结构化 JSON，输入区可直接编辑。",
         )
 
-    def start(self):
+    def gallery(self):
+        if self.running or not self.path or self.advice:
+            return
+        page = self.results["pages"][self.position]
+        trials = sorted(
+            (
+                t
+                for t in page["trials"]
+                if t.get("candidate")
+                and t.get("thumbnail")
+                and not t["rejected"]
+                and t["score"] is not None
+            ),
+            key=lambda t: (t["variant"] != page["selected"], -t["score"]),
+        )
+        if not trials:
+            return
+        popup = tk.Toplevel(self.window, bg=PAPER)
+        popup.transient(self.window)
+        popup.title(f"第 {self.position + 1} 页    /    更换版式")
+        width = min(max(530, self.window.winfo_screenwidth() - 150), 1060)
+        tile = (width - 86) // 3
+        self.label(popup, "选择一张预览即可替换当前页，其他页保留。", 12, True).pack(
+            anchor="w", padx=19, pady=(15, 2)
+        )
+        self.label(
+            popup, "候选来自本次大纲的浏览器实测。点击后会在新目录生成 PPTX。", 10, fg=SUB
+        ).pack(anchor="w", padx=19, pady=(0, 10))
+        canvas = tk.Canvas(
+            popup,
+            width=width - 28,
+            bg=PAPER,
+            highlightthickness=0,
+            height=min(
+                self.window.winfo_screenheight() - 242,
+                ((len(trials) + 2) // 3) * (tile * 9 // 16 + 66),
+            ),
+        )
+        scrollbar = ttk.Scrollbar(popup, orient="vertical", command=canvas.yview)
+        canvas.configure(yscrollcommand=scrollbar.set)
+        scrollbar.pack(side="right", fill="y")
+        canvas.pack(side="left", fill="both", expand=True)
+        grid = tk.Frame(canvas, bg=PAPER)
+        canvas.create_window((6, 0), window=grid, anchor="nw")
+        grid.bind("<Configure>", lambda e: canvas.configure(scrollregion=canvas.bbox("all")))
+        popup.bind("<MouseWheel>", lambda e: canvas.yview_scroll(-int(e.delta / 120), "units"))
+        popup.bind("<Escape>", lambda e: popup.destroy())
+
+        def apply_variant(name):
+            popup.destroy()
+            if name != page["selected"]:
+                self.start(name)
+
+        for i, t in enumerate(trials):
+            name = t["variant"]
+            selected = name == page["selected"]
+            label = MODES.get(name, name)
+            source = (t.get("source") or "").split("/")[0]
+            if source:
+                label += "  ·  " + ("AntV" if source == "@antv" else "Slidev")
+            if selected:
+                label = "当前  ·  " + label
+            with Image.open(BytesIO(base64.b64decode(t["thumbnail"]))) as img:
+                img.thumbnail((tile, tile * 9 // 16), Image.Resampling.LANCZOS)
+                thumb = ImageTk.PhotoImage(img)
+            button = tk.Button(
+                grid,
+                image=thumb,
+                text=label,
+                bg=BLUE if selected else "white",
+                fg="white" if selected else INK,
+                font=(FACE, 10),
+                compound="top",
+                relief="flat",
+                cursor="hand2",
+                pady=7,
+                command=lambda arg=name: apply_variant(arg),
+            )
+            button.image = thumb
+            button.grid(column=i % 3, row=i // 3, padx=5, pady=6)
+        popup.grab_set()
+        return popup
+
+    def start(self, variant=None):
         if self.running:
             return
-        try:
-            story = self.story_from_form()
-        except ValueError as exc:
-            messagebox.showerror("请检查大纲", str(exc)[:800])
-            return
+        previous = self.path
+        if variant is None:
+            try:
+                story = self.story_from_form()
+            except ValueError as exc:
+                messagebox.showerror("请检查大纲", str(exc)[:800])
+                return
+            self.position = 0
         assets = self.assets
         self.path = None
-        self.position = 0
         self.advice = []
         self.running = True
         self.show()
-        self.caption["text"] = f"正在处理 {len(story.pages)} 页"
+        self.caption["text"] = (
+            f"正在更换第 {self.position + 1} 页" if variant else f"正在处理 {len(story.pages)} 页"
+        )
         self.details["text"] = (
-            "正在比较候选版式。渲染时会检查文字溢出、颜色对比度及相邻页面相似度。"
+            "正在复核新版本，保留上一份文件。"
+            if variant
+            else "正在比较候选版式。渲染时会检查文字溢出、颜色对比度及相邻页面相似度。"
         )
         self.progress.start(16)
-        for b in [self.input, *self.editable, self.submit, self.export, self.select, self.styles]:
+        for b in [
+            self.input,
+            *self.editable,
+            self.submit,
+            self.export,
+            self.select,
+            self.styles,
+            self.direction,
+        ]:
             b["state"] = "disabled"
+
+        def progress(msg):
+            self.events.put(("progress", msg))
 
         def run():
             try:
-                path = generate(
-                    story,
-                    assets,
-                    self.home / "runs",
-                    lambda msg: self.events.put(("progress", msg)),
-                )
+                if variant:
+                    path = switch(previous, self.position, variant, progress)
+                else:
+                    path = generate(story, assets, self.home / "runs", progress, gallery=True)
                 self.events.put(("ok", path))
             except (ValueError, OSError, RuntimeError) as exc:
-                self.events.put(("error", str(exc)))
+                self.events.put(("error", (str(exc), previous if variant else None)))
 
         threading.Thread(target=run, daemon=True).start()
 
@@ -433,7 +551,11 @@ class Studio:
                 b["state"] = "normal"
             self.select["state"] = "readonly"
             self.styles["state"] = "readonly"
+            self.direction["state"] = "readonly"
             if state == "error":
+                value, self.path = value
+                if self.path:
+                    self.export["state"] = "normal"
                 self.status["text"] = "本次未能完成，原文件保留。"
                 self.caption["text"] = "请检查输入"
                 self.details["text"] = value[:170]
@@ -446,7 +568,9 @@ class Studio:
                 )
                 self.export["state"] = "normal"
                 self.status["text"] = (
-                    f"完成 {self.results['renders']} 次候选渲染。请逐页查看，再另存 PPTX。"
+                    "已更换版式。可以继续选页或另存 PPTX。"
+                    if self.results["pages"][self.position].get("manual")
+                    else f"已完成 {self.results['renders']} 次候选渲染。点击「换版式」可逐页挑选。"
                 )
                 self.show()
         self.window.after(120, self.poll)
@@ -463,6 +587,7 @@ class Studio:
         box = self.preview
         w, h = box.winfo_width(), box.winfo_height()
         box.delete("all")
+        self.swap["state"] = "disabled"
         if self.advice:
             start = self.example_pos
             self.caption["text"] = (
@@ -492,7 +617,13 @@ class Studio:
                     62,
                     y + 30,
                     anchor="nw",
-                    text=idea.goal,
+                    text=(
+                        LABELS[next(iter(idea.alternatives))]
+                        + "  ·  "
+                        + next(iter(idea.alternatives.values()))
+                        if idea.alternatives
+                        else idea.goal
+                    ),
                     fill=SUB,
                     font=(FACE, 10),
                     width=max(80, w - 80),
@@ -523,14 +654,18 @@ class Studio:
         box.create_image(w / 2, h / 2, image=self.photo)
         page = self.results["pages"][self.position]
         trial = next(t for t in page["trials"] if t["variant"] == page["selected"])
+        accepted = sum(bool(t.get("candidate")) for t in page["trials"])
+        if accepted > 1:
+            self.swap["state"] = "normal"
         self.caption["text"] = f"{pos} / {len(self.results['pages'])}    " + (
             "Office 回读" if readback else "浏览器预览"
         )
         self.details["wraplength"] = max(200, w - 12)
         self.details["text"] = (
             MODES.get(page["selected"], page["selected"])
-            + f"    ·    {len(page['trials'])} 个候选\n"
-            + (page.get("advice") or {}).get("goal", "")
+            + ("   ·   手动选择" if page.get("manual") else "")
+            + f"    ·    {accepted} / {len(page['trials'])} 个方案通过检查\n"
+            + (trial.get("source") or (page.get("advice") or {}).get("goal", ""))
             + "\n"
             + "    ".join(trial["reasons"][:2])
         )
