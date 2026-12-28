@@ -6,7 +6,7 @@ from typing import Literal
 
 from agentic_presentation.schemas import PagePlan
 
-from . import artboard
+from . import artboard, decisions
 from .academy import AcademicPage, mix, underlays
 from .atomic import H, W
 from .atomic_catalog import LAYOUTS
@@ -36,6 +36,7 @@ SLIDEV = {
 }
 LABELS = {
     **artboard.MODES,
+    **decisions.LABELS,
     "antv-steps": "阶梯流程",
     "antv-route": "折线节点",
     "antv-column": "重点柱图",
@@ -92,10 +93,21 @@ def describe(idea, key, c, tags=(), ratio=None, direction="auto"):
     additions = artboard.modes(key, c, tags, direction) if direction != "minimal" else []
     if direction not in artboard.PROFILES and key != "dual" and "构成" not in tags:
         additions, modes = modes, additions
-    idea.alternatives = {
-        name: (artboard.note(name) if name in artboard.MODES else NOTES[name])
-        for name in additions + modes
-    }
+    if key == "chart" and not decisions.distinct([v.value for v in c.charts[0].points]):
+        additions = [a for a in additions if not a.endswith("-donut")]
+    matches = decisions.retrieve(key, c, tags, ratio, direction)
+    idea.alternatives = {mode: decisions.rule_for(mode)["reason"] for mode, _ in matches}
+    idea.alternatives.update(
+        {
+            name: (artboard.note(name) if name in artboard.MODES else NOTES[name])
+            for name in additions + modes
+        }
+    )
+    # Keep the established hand-off / staircase recommendation in automatic mode.
+    # Both systems still contribute candidates to the rendered selection.
+    if direction == "auto" and key == "steps":
+        top = (additions + modes)[0]
+        idea.alternatives = {top: idea.alternatives[top], **idea.alternatives}
     return idea
 
 

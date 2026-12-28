@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<meta charset=utf-8>
+<meta name=viewport content="width=device-width, initial-scale=1">
+<title>正文排版对照</title>
+<style>
+*{box-sizing:border-box}body{font:15px/1.55 "Microsoft YaHei",sans-serif;background:#f3f4f0;color:#192e31;margin:0}
+main{max-width:1800px;margin:0 auto;padding:27px 3vw}header,nav,.actions,.choice,.bar,footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{padding-bottom:20px;border-bottom:1px solid #cad1cb}
+h1{margin:2px 0;font-size:27px;letter-spacing:.015em}small,footer{color:#4f625f;font-size:14px}#metadata{font-size:14px}
+button,select{border:1px solid #c6cec9;background:#fff;color:#143c3b;padding:7px 15px;border-radius:5px;font:inherit;cursor:pointer}select{max-width:74vw}
+button:hover{border-color:#176458}button.active{background:#11554e;color:white;border-color:#11554e}
+.actions,.choice{justify-content:start;gap:6px}nav{position:sticky;top:0;background:#f3f4f0ef;padding:15px 0;z-index:2;backdrop-filter:blur(12px)}
+section{padding-top:20px;border-top:1px solid #cad1cb;margin-bottom:42px}
+h2{font-size:19px;margin:0 0 13px}.row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+figure{margin:0}figcaption{font-weight:bold;color:#54645e;margin-bottom:7px}.next{color:#00685a}img{display:block;width:100%;height:auto;aspect-ratio:16/9;cursor:zoom-in;box-shadow:0 1px 6px #14262119}
+.reason{margin:15px 0 4px;font-size:16px}.reason b{color:#00685a}footer{border-top:1px solid #c7d2cc;padding-top:17px}
+dialog{background:#11232a;color:white;max-width:min(94vw,1500px);border:none;padding:0;margin:auto}
+dialog::backdrop{background:#11232ac9}dialog img{cursor:zoom-out;object-fit:contain;box-shadow:none;max-height:80vh}
+.bar{padding:10px 14px}.bar button{padding:5px 12px;background:#173640;border-color:#597074;color:#fff}
+@media(max-width:850px){.row{grid-template-columns:1fr}h1{font-size:22px}button,select{font-size:14px;padding:5px 7px}main{padding:16px}nav{gap:6px}h2{font-size:17px}}
+</style>
+<main><header><div><small>AGENTIC PRESENTATION　/　正文设计</small><h1 id="name"></h1><div id="metadata"></div></div><small id="count"></small></header>
+<nav><div id="styles" class="choice"></div><div class="actions"><select id="jump" aria-label="选择页面"></select><button id="full">全部页面</button></div><small>点击图片放大，按左右键对照</small></nav>
+<div id="pages"></div>
+<footer><span>分数取自新版同一轮浏览器试排，左为旧版式，右为新版式。图像取自 PowerPoint 回读。</span><span>版式偏好由内容和风格规则决定，未进行用户盲评。</span></footer></main>
+<dialog id="zoom"><img id="big" alt="放大查看"><div class="bar"><span id="description"></span><div class="choice"><button id="toggle">切换前后</button><button id="close">关闭</button></div></div></dialog>
+<script>
+const data=__PAYLOAD__,$=id=>document.getElementById(id),create=(name,s,cls)=>{let e=document.createElement(name);if(s)e.textContent=s;if(cls)e.className=cls;return e}
+let style=0,which=-1,index=0,side=1
+const row=()=>data.styles[style].pages[index],num=i=>String(i+1).padStart(2,"0")
+const preview=(i,j)=>{index=i;side=j;const p=row();$('big').src=data.images[p.keys[side]]
+$('description').textContent=data.styles[style].name+'　/　第 '+(i+1)+' 页　/　'+(side?'优化后':'优化前')+'　'+p.labels[side]
+if(!$('zoom').open)$('zoom').showModal()}
+function render(){
+ const deck=data.styles[style]
+ $('pages').replaceChildren()
+ Array.from($('styles').children).forEach((b,k)=>b.className=k===style?'active':'')
+ $('jump').value=String(which)
+ $('full').className=which===-2?'active':''
+ deck.pages.forEach((p,i)=>{
+  if((which>=0&&i!==which)||(which===-1&&p.structural))return
+  const section=create('section'),line=create('div','','row')
+  section.append(create('h2',num(i)+'　'+p.title),line)
+  for(const j of [0,1]){
+    const figure=create('figure'),img=create('img')
+    const cap=(j?'优化后':'优化前')+'　/　'+p.labels[j]
+    img.alt=cap+' '+p.title;img.src=data.images[p.keys[j]];img.onclick=()=>preview(i,j)
+    figure.append(create('figcaption',cap,j?'next':''),img);line.append(figure)
+  }
+  const reason=create('div','','reason')
+  reason.append(create('b',p.changed?'选版依据　':'保留原版　'),document.createTextNode(p.reason))
+  section.append(reason,create('small',p.evidence))
+  $('pages').append(section)
+ })
+ window.scrollTo(0,0)
+}
+$('name').textContent=data.title+'　·　优化前后'
+$('count').textContent=data.count+' 页 PowerPoint 实际回读'
+$('metadata').textContent='同一份大纲与原图，每组固定主题、字体和主色。'
+data.styles.forEach((d,i)=>{let b=create('button',d.name);b.onclick=()=>{style=i;render()};$('styles').append(b)})
+$('jump').add(new Option('只看正文',-1));$('jump').add(new Option('完整顺序',-2))
+data.styles[0].pages.forEach((p,i)=>$('jump').add(new Option(num(i)+'　'+p.title,i)))
+$('jump').onchange=()=>{which=Number($('jump').value);render()}
+$('full').onclick=()=>{which=-2;render()}
+$('toggle').onclick=()=>preview(index,1-side)
+$('big').onclick=$('close').onclick=()=>$('zoom').close()
+document.onkeydown=e=>{if($('zoom').open&&['ArrowLeft','ArrowRight'].includes(e.key))preview(index,1-side)}
+render()
+</script></html>

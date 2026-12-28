@@ -65,6 +65,17 @@ def test_review_checks_assets_office_and_escaping(tmp_path):
     html = comparison.build_review(paths, target).read_text(encoding="utf8")
     assert html.count("</script>") == 1
     assert "PowerPoint" in html and "LibreOffice" in html and "cHJldmlldw==" in html
+    with pytest.raises(ValueError, match="PowerPoint"):
+        comparison.build_difference(paths, paths, tmp_path / "blocked.html")
+    for path in paths.values():
+        manifest = path.parent / "qa/build.json"
+        record = json.loads(manifest.read_text())
+        record["backend"] = "powerpoint"
+        manifest.write_text(json.dumps(record))
+    verified = comparison.build_difference(paths, paths, tmp_path / "pair.html").read_text(
+        encoding="utf8"
+    )
+    assert verified.count("</script>") == 1 and verified.count("data:image/png;base64,") == 1
     (tmp_path / "journal/assets/p.png").write_bytes(b"two")
     with pytest.raises(ValueError, match="配图"):
         comparison.build_review(paths, target)

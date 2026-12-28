@@ -1,0 +1,158 @@
+[
+  {
+    "id": "share",
+    "role": "chart",
+    "label": "占比与原数",
+    "reason": "明确构成且有突出分项，放大主要占比，保留各项原数",
+    "words": "构成 比重 分布 份额 占比",
+    "refs": [
+      "c3",
+      "s47"
+    ],
+    "gate": "portion"
+  },
+  {
+    "id": "radius",
+    "role": "chart",
+    "label": "构成环与明细",
+    "reason": "占比差距明显，圆弧强调最大项，右侧仍列出全部读数",
+    "words": "构成 占比 重点 发布会 stage donut",
+    "refs": [
+      "c3",
+      "s47"
+    ],
+    "gate": "sectors"
+  },
+  {
+    "id": "track",
+    "role": "chart",
+    "label": "同轴比较",
+    "reason": "同一基线展示原数，细小差距可从行尾直接比较",
+    "words": "数值 排名 分类 细微 比较 数据 咨询",
+    "refs": [
+      "c2",
+      "s28"
+    ],
+    "gate": "series"
+  },
+  {
+    "id": "plate",
+    "role": "split",
+    "label": "图版与题注",
+    "reason": "让横幅图片连续展开，把标题和说明放在统一的留白区",
+    "words": "场景 摄影 观察 调研 图文 现场 案例 横图 杂志",
+    "refs": [
+      "s66",
+      "s27"
+    ],
+    "gate": "wide"
+  },
+  {
+    "id": "margin",
+    "role": "split",
+    "label": "画面与旁注",
+    "reason": "图像占据主要视野，旁栏以眉题、标题和说明引导阅读",
+    "words": "观察 摄影 图文 现场 调研 侧栏 专题",
+    "refs": [
+      "s50",
+      "s27"
+    ],
+    "gate": "photo"
+  },
+  {
+    "id": "difference",
+    "role": "dual",
+    "label": "净变化与分项",
+    "reason": "两列可加总，先读总差额，再看每个环节的两次读数",
+    "words": "目标 总量 分项 改善 变化 可加总 delta",
+    "refs": [
+      "c13",
+      "s50"
+    ],
+    "gate": "sum"
+  },
+  {
+    "id": "range",
+    "role": "dual",
+    "label": "哑铃图",
+    "reason": "同类两组值直接连线，重合点用同心圆表示，不计算总量",
+    "words": "基期 对照 目标 两期 并列 比较 指标 前后",
+    "refs": [
+      "c2",
+      "s28"
+    ],
+    "gate": "paired"
+  },
+  {
+    "id": "target",
+    "role": "kpi",
+    "label": "目标与依据",
+    "reason": "只有一个明确目标，把它单独放大，其余指标解释基准和范围",
+    "words": "目标 阈值 计划 期望 预期 考核 基准 目标值",
+    "refs": [
+      "c8",
+      "s47"
+    ],
+    "gate": "goal"
+  },
+  {
+    "id": "index",
+    "role": "kpi",
+    "label": "指标清单",
+    "reason": "重要性相同的指标按列对齐，单位各自保留",
+    "words": "并列 指标 不同 单位 统计 收入",
+    "refs": [
+      "s28",
+      "s1"
+    ],
+    "gate": "peers"
+  },
+  {
+    "id": "path",
+    "role": "steps",
+    "label": "操作路径",
+    "reason": "步骤有先后，动作符号和顺序编号沿同一条路径排列",
+    "words": "方法 操作 流程 过程 计时 试验 试点 顺序",
+    "refs": [
+      "c12",
+      "s27"
+    ],
+    "gate": "brief"
+  },
+  {
+    "id": "ledger",
+    "role": "steps",
+    "label": "操作清单",
+    "reason": "说明较长，编号与步骤共用基线，正文在独立列展开",
+    "words": "实施 规范 细节 说明 记录 交接 工作 安排",
+    "refs": [
+      "s50",
+      "s1"
+    ],
+    "gate": "long"
+  },
+  {
+    "id": "fork",
+    "role": "compare",
+    "label": "条件分支",
+    "reason": "问题对应两种条件，每条分支把条件与处置方式放在一起",
+    "words": "如果 条件 怎样 如何 判断 决策 情况 不同 分支",
+    "refs": [
+      "s27",
+      "s50"
+    ],
+    "gate": "question"
+  },
+  {
+    "id": "parallel",
+    "role": "compare",
+    "label": "平行对照",
+    "reason": "双方没有先后关系，用相同的标题线和正文宽度比较",
+    "words": "对比 比较 两种 方案 优劣 现状 未来",
+    "refs": [
+      "s1",
+      "s66"
+    ],
+    "gate": "equal"
+  }
+]

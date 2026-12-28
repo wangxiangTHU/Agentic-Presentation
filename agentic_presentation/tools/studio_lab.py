@@ -6,6 +6,7 @@ from agentic_presentation.engines.html import image_url
 
 ROOT = Path(__file__).resolve().parents[1] / "vendor"
 PACKS = {
+    "decisions": "decision.min.js",
     "pretext": "pretext-1.0.0.min.js",
     "echarts": "echarts-common-6.1.0.min.js",
     "smartcrop": "smartcrop-2.0.5.js",

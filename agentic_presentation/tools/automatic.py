@@ -25,7 +25,8 @@ from agentic_presentation.schemas import (
     Subject,
 )
 
-from . import academy, artboard, open_design, studio_lab
+from . import academy, artboard, body, open_design, studio_lab
+from . import decisions as library
 from . import design_grammar as grammar
 from .atomic import Compose, compose_atomic_slide
 from .atomic_catalog import LAYOUTS, AtomicContent, Lookup, find_atomic_layouts
@@ -506,7 +507,8 @@ def repeat_cost(a, b):
             2 * shifted
             + 2 * vertical
             + drift
-            + 4 * (not same_tone)
+            + (1 if a.variant.endswith("-target") or b.variant.endswith("-target") else 4)
+            * (not same_tone)
             + 4 * (a.variant == b.variant and a.layout == b.layout)
         )
     if a.group == b.group and a.group in ("data", "logic") and a.layout != b.layout:
@@ -602,9 +604,11 @@ def compose_deck(folder: Path, request: AutoRequest) -> AutoResult:
             decision = grammar.guide(key, row.content, row.tags, ratio)
             open_design.describe(decision, key, row.content, row.tags, ratio, request.direction)
             decisions.append(decision)
-            extra = list(decision.alternatives)
+            ranked = dict(library.retrieve(key, row.content, row.tags, ratio, request.direction))
+            extra = [n for n in decision.alternatives if n not in ranked]
             names = (
                 ([style["id"]] if style else [])
+                + list(ranked)
                 + extra
                 + decision.candidates
                 + list(options(key, row))
@@ -628,6 +632,9 @@ def compose_deck(folder: Path, request: AutoRequest) -> AutoResult:
                     if style and name == style["id"]:
                         prepared = academy.build(style, sources, i, theme)
                         record.reasons.append(style["label"] + " · " + style["id"])
+                    elif name in ranked:
+                        record.diagnostics["bm25"] = ranked[name]
+                        prepared = body.build(key, row, name, theme, lab, record, i, len(sources))
                     elif name in artboard.MODES:
                         prepared = artboard.build(
                             key, row, name, theme, lab, record, i, len(sources)
@@ -665,6 +672,8 @@ def compose_deck(folder: Path, request: AutoRequest) -> AutoResult:
                             record.preference -= 10
                     if request.direction in artboard.PROFILES and name in artboard.MODES:
                         record.preference = 19 if name == extra[0] else 8
+                    if name in ranked:
+                        record.preference = body.preference(name, ranked, record, request.direction)
                     if request.direction == "editorial" and name in (
                         "poster",
                         "folio",
