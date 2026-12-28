@@ -8,7 +8,7 @@ from PIL import Image
 from pptx import Presentation
 from pptx.dml.color import RGBColor
 from pptx.enum.shapes import MSO_CONNECTOR, MSO_SHAPE
-from pptx.enum.text import MSO_ANCHOR, MSO_AUTO_SIZE
+from pptx.enum.text import MSO_ANCHOR, MSO_AUTO_SIZE, PP_ALIGN
 from pptx.util import Inches, Pt
 
 from agentic_presentation.schemas import ElementType, SlideIR
@@ -43,6 +43,11 @@ def render_presentation(
                 frame.margin_left = frame.margin_right = frame.margin_top = frame.margin_bottom = 0
                 paragraph = frame.paragraphs[0]
                 paragraph.text = item.text or ""
+                paragraph.alignment = {
+                    "left": PP_ALIGN.LEFT,
+                    "center": PP_ALIGN.CENTER,
+                    "right": PP_ALIGN.RIGHT,
+                }[item.align]
                 paragraph.space_before = paragraph.space_after = Pt(0)
                 size = item.font_size or model.tokens.body_size
                 paragraph.line_spacing = Pt(size * 1.2)

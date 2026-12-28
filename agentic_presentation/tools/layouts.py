@@ -3,11 +3,14 @@
 from pathlib import Path
 from typing import Literal
 
+from agentic_presentation.engines.html import html, measure_overflow
+from agentic_presentation.engines.validation import validate_slide
 from agentic_presentation.schemas import (
     BarValue,
     DesignIR,
     DesignTokens,
     Kind,
+    LayoutId,
     PagePlan,
     Role,
     SlideElement,
@@ -15,7 +18,8 @@ from agentic_presentation.schemas import (
     StrictModel,
 )
 
-from .workspace import Empty, Task
+from .composition import Canvas
+from .workspace import Aspect, Empty, Task
 
 
 class Contract(StrictModel):
@@ -120,24 +124,60 @@ BARS = contract(
 class Query(StrictModel):
     role: Role | None = None
     semantic: str | None = None
+    plan: PagePlan | None = None
+    design: DesignIR | None = None
+    aspect: Aspect = "16:9"
+
+
+class Candidate(StrictModel):
+    layout_id: LayoutId
+    family: str
+    score: int
+    estimated_lines: dict[str, int]
+    max_items: int
+    media_slots: int
+
+
+class Ranking(StrictModel):
+    slide_id: str
+    candidates: list[Candidate]
+    rejected: dict[str, str]
+    bindings: dict[str, str]
 
 
 class Layouts(StrictModel):
+    ranking: Ranking | None = None
     layouts: list[Contract]
     title_limit: int = 85
     reserved_id: str = "title"
 
 
 def query_layouts(root: Path, request: Query) -> Layouts:
-    """Filter roles by semantic tag such as time, comparison, hierarchy, cause or geography."""
-    return Layouts(
-        layouts=[
-            c
-            for c in [*CATALOG.values(), BARS]
-            if (not request.role or c.role == request.role)
-            and (not request.semantic or request.semantic in c.semantics)
-        ]
-    )
+    """Discover role contracts or rank alternate layouts for a plan with a given design and aspect."""
+    role = request.role
+    ranking = None
+    if request.plan:
+        if role and role != request.plan.role:
+            raise ValueError("Query role conflicts with plan role")
+        role = request.plan.role
+        spec = Task(slide_count=1, aspect=request.aspect, design=request.design or DesignIR())
+        ranking = rank_layouts(request.plan, spec)
+    layouts = [
+        c
+        for c in [*CATALOG.values(), BARS]
+        if (not role or c.role == role)
+        and (not request.semantic or request.semantic in c.semantics)
+    ]
+    if request.plan:
+        flow = (
+            "bars"
+            if any(item.kind == "bar" for item in request.plan.components)
+            else CATALOG[role].flow
+        )
+        layouts = [c for c in layouts if c.flow == flow]
+        if not layouts:
+            raise ValueError("Semantic tag or component type conflicts with the plan")
+    return Layouts(layouts=layouts, ranking=ranking)
 
 
 def get_design_system(root: Path, request: Empty) -> DesignIR:
@@ -145,12 +185,19 @@ def get_design_system(root: Path, request: Empty) -> DesignIR:
     return DesignIR(layout_preferences=list(CATALOG))
 
 
-def check_contract(plan: PagePlan, spec: Task) -> Contract:
+def check_contract(plan: PagePlan, spec: Task, *, smart: bool = False) -> Contract:
     has_bars = any(item.kind == "bar" for item in plan.components)
     contract = BARS if plan.role == "chart" and has_bars else CATALOG[plan.role]
     items = plan.components
-    if not contract.min_items <= len(items) <= min(contract.max_items, spec.design.max_components):
-        raise ValueError(f"{plan.role}: invalid component count")
+    limit = 6 if smart and contract.flow in ("bars", "columns", "rows") else contract.max_items
+    limit = min(limit, spec.design.max_components)
+    if not contract.min_items <= len(items) <= limit:
+        raise ValueError(
+            f"{plan.role}: got {len(items)} components, need {contract.min_items} to {limit}"
+        )
+    media = sum(i.kind == "image" for i in items)
+    if smart and contract.flow == "split" and not media:
+        raise ValueError(f"{plan.role}: needs a leading image slot")
     if len({"title", *(item.id for item in items)}) != len(items) + 1:
         raise ValueError("Duplicate or reserved element ID")
     if set(plan.content) != {item.bind for item in items} or len(items) != len(plan.content):
@@ -158,7 +205,7 @@ def check_contract(plan: PagePlan, spec: Task) -> Contract:
     for index, item in enumerate(items):
         value = plan.content[item.bind]
         if item.kind not in contract.kinds or (item.kind == "image") != (
-            index < contract.media_slots
+            index < (media if smart and contract.flow == "split" else contract.media_slots)
         ):
             raise ValueError(f"Invalid slot for {item.id}")
         if item.kind == "bar":
@@ -177,6 +224,136 @@ def check_contract(plan: PagePlan, spec: Task) -> Contract:
         if len({bar.label for bar in bars}) != len(bars) or not any(bar.value for bar in bars):
             raise ValueError("Use distinct categories and at least one positive value")
     return contract
+
+
+# Each layout declares its capacity, visual family, preferred roles and base fit.
+# These are independent geometries. All authored values must survive a projection.
+class Pattern(StrictModel):
+    family: str
+    lo: int
+    hi: int
+    media: int = 0
+    preferred: tuple[Role, ...] = ()
+    fit: int = 90
+
+
+PATTERNS: dict[LayoutId, Pattern] = {
+    "display": Pattern(family="display", lo=0, hi=1, preferred=("cover", "closing")),
+    "opening": Pattern(family="headline", lo=0, hi=1, preferred=("statement",)),
+    "index": Pattern(family="list", lo=1, hi=6, preferred=("agenda", "risk", "architecture")),
+    "rail": Pattern(family="split", lo=1, hi=4, preferred=("conclusion", "statement")),
+    "spread": Pattern(
+        family="columns",
+        lo=2,
+        hi=4,
+        preferred=("comparison", "metrics", "timeline", "process", "roadmap"),
+    ),
+    "matrix": Pattern(family="grid", lo=4, hi=6, preferred=("metrics", "comparison")),
+    "bars-inline": Pattern(family="horizontal", lo=2, hi=6, fit=96),
+    "bars-stacked": Pattern(family="stacked", lo=2, hi=6, fit=92),
+    "columns": Pattern(family="columns", lo=2, hi=5, fit=98),
+    "media-side": Pattern(family="split", lo=1, hi=2, media=1, preferred=("case",)),
+    "media-top": Pattern(family="figure", lo=2, hi=2, media=1, preferred=("chart",)),
+    "media-pair": Pattern(family="pair", lo=2, hi=2, media=2),
+}
+
+
+def choices(contract: Contract) -> tuple[LayoutId, ...]:
+    if contract.flow == "hero":
+        return (
+            ("display", "opening", "rail")
+            if contract.role == "statement"
+            else ("display", "opening")
+        )
+    if contract.flow == "split":
+        return ("media-side", "media-top", "media-pair")
+    if contract.flow == "bars":
+        return ("bars-inline", "bars-stacked", "columns")
+    return ("index", "rail", "spread", "matrix")
+
+
+def project(
+    plan: PagePlan, spec: Task, contract: Contract, key: LayoutId
+) -> tuple[SlideIR, Candidate]:
+    if key not in choices(contract):
+        raise ValueError(f"{key} cannot display {contract.flow} content")
+    rule = PATTERNS[key]
+    count = len(plan.components)
+    images = sum(c.kind == "image" for c in plan.components)
+    if rule.media != images:
+        raise ValueError(f"{key} requires {rule.media} image slots, got {images}")
+    if not rule.lo <= count <= rule.hi:
+        raise ValueError(f"{key} takes {rule.lo} to {rule.hi} items, got {count}")
+    canvas = Canvas(plan, spec)
+    slide = canvas.project(key)
+    # Refuse any projection that changes authored values or forgets a binding.
+    projected = {el.id: el for el in slide.elements}
+    for item in plan.components:
+        source = plan.content[item.bind]
+        if isinstance(source, BarValue):
+            label = projected.get(item.id + ".label")
+            number = projected.get(item.id + ".value")
+            if (
+                not label
+                or label.text != source.label
+                or not number
+                or float(number.text) != source.value
+                or (source.value > 0) != (item.id in projected)
+            ):
+                raise ValueError(f"{item.id}: incomplete chart projection")
+        elif (
+            item.id not in projected
+            or (projected[item.id].asset or projected[item.id].text) != source
+        ):
+            raise ValueError(f"{item.id}: missing canonical value")
+    checks = validate_slide(slide, check_font=False)
+    if not checks.passed:
+        raise ValueError(checks.issues[0].message)
+
+    # Title and body wrapping compete against the preferred reading order.
+    wraps = sum(n - 1 for n in canvas.lines.values())
+    score = rule.fit + (12 if plan.role in rule.preferred else 0) - 3 * wraps
+    if key == "columns" and max(len(d.label) for d in plan.content.values()) > 7:
+        score -= 8
+    if key == "spread" and count == 4:
+        score -= 4
+    if key == "rail" and plan.role == "conclusion":
+        score += 3
+    return slide, Candidate(
+        layout_id=key,
+        family=rule.family,
+        score=score,
+        estimated_lines=canvas.lines,
+        max_items=min(rule.hi, spec.design.max_components),
+        media_slots=rule.media,
+    )
+
+
+def rank_layouts(plan: PagePlan, spec: Task, *, browser=None) -> Ranking:
+    result = Ranking(
+        slide_id=plan.slide_id,
+        candidates=[],
+        rejected={},
+        bindings={c.id: c.bind for c in plan.components},
+    )
+    try:
+        contract = check_contract(plan, spec, smart=True)
+    except (TypeError, ValueError) as exc:
+        result.rejected["content"] = str(exc)
+        return result
+    for key in choices(contract):
+        try:
+            slide, candidate = project(plan, spec, contract, key)
+            if browser is not None:
+                overflow = measure_overflow(browser, html(slide, None))
+                if overflow:
+                    raise ValueError(f"Browser overflow in {', '.join(overflow)}")
+        except ValueError as exc:
+            result.rejected[key] = str(exc)
+        else:
+            result.candidates.append(candidate)
+    result.candidates.sort(key=lambda c: (-c.score, c.layout_id))
+    return result
 
 
 def bar_elements(
@@ -241,6 +418,9 @@ def bar_elements(
 
 
 def compile_page(plan: PagePlan, spec: Task) -> SlideIR:
+    if plan.layout_id is not None:
+        contract = check_contract(plan, spec, smart=True)
+        return project(plan, spec, contract, plan.layout_id)[0]
     contract = check_contract(plan, spec)
     t = spec.design.tokens
     width = 40 / 3 if spec.aspect == "16:9" else 10

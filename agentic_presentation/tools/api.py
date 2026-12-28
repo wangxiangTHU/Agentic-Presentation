@@ -9,6 +9,7 @@ from pydantic import Field, PrivateAttr, ValidationError
 
 from agentic_presentation.schemas import StrictModel
 
+from .allocation import allocate_deck_layouts
 from .layouts import get_design_system, query_layouts
 from .pages import inspect_slide, put_slide, validate_slide
 from .quality import apply_slide_patch, get_task_status, record_review, validate_deck
@@ -82,6 +83,7 @@ TOOLS = {
         inspect_source,
         get_design_system,
         query_layouts,
+        allocate_deck_layouts,
         put_slide,
         inspect_slide,
         validate_slide,

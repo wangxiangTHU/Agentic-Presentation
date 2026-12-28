@@ -37,7 +37,7 @@ def font_available(family: str) -> bool:
         return False
 
 
-def validate_slide(slide: SlideIR) -> CritiqueIR:
+def validate_slide(slide: SlideIR, *, check_font: bool = True) -> CritiqueIR:
     issues = []
 
     def issue(code, message, element_id=None):
@@ -68,7 +68,7 @@ def validate_slide(slide: SlideIR) -> CritiqueIR:
             issue("overlap", f"Overlaps {b.id}", a.id)
     if not slide.elements:
         issue("empty_slide", "No elements")
-    if any(el.type == "text" for el in slide.elements) and not font_available(
+    if check_font and any(el.type == "text" for el in slide.elements) and not font_available(
         slide.tokens.font_family
     ):
         issue("missing_font", slide.tokens.font_family)

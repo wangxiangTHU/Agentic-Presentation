@@ -52,7 +52,13 @@ async def scenario(root):
         created = await call("create_presentation_workspace", {"slide_count": 1})
         deck = {"workspace_id": created["workspace_id"]}
         page = deck | {"position": 1}
+        allocation = await call(
+            "allocate_deck_layouts", deck | {"plans": [plan], "measure_text": True}
+        )
+        assert allocation["ready"] and allocation["measured"]
+        plan["layout_id"] = allocation["pages"][0]["selected"]
         info = await call("put_slide", page | {"plan": plan})
+        assert info["slide"]["plan"]["layout_id"] == plan["layout_id"]
         first = await call("render_slide", page, True)
         await call(
             "record_review",

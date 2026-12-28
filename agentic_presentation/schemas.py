@@ -78,6 +78,22 @@ class Component(StrictModel):
     bind: Identifier
 
 
+LayoutId = Literal[
+    "display",
+    "opening",
+    "index",
+    "rail",
+    "spread",
+    "matrix",
+    "bars-inline",
+    "bars-stacked",
+    "columns",
+    "media-side",
+    "media-top",
+    "media-pair",
+]
+
+
 class PagePlan(StrictModel):
     """Canonical values. An image binding holds the asset filename."""
 
@@ -85,6 +101,7 @@ class PagePlan(StrictModel):
     title: Annotated[str, Field(min_length=1, max_length=85, pattern=r"\S")]
     purpose: Copy
     role: Role
+    layout_id: LayoutId | None = None
     content: dict[Identifier, Copy | BarValue] = Field(default_factory=dict, max_length=6)
     components: list[Component] = Field(default_factory=list, max_length=6)
     source_claim_ids: list[Identifier] = Field(default_factory=list, max_length=30)
@@ -138,6 +155,7 @@ class SlideElement(StrictModel):
     height: float = Field(gt=0)
     text: str | None = None
     role: str = "body"
+    align: Literal["left", "center", "right"] = "left"
     font_size: float | None = None
     color: str | None = None
     fill: str | None = None

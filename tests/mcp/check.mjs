@@ -37,7 +37,11 @@ try {
   const {workspace_id} = await call("create_presentation_workspace",{slide_count:1});
   const deck = {workspace_id};
   const page = {...deck,position:1};
-  const {revision} = await call("put_slide",{...page,plan});
+  const allocation = await call("allocate_deck_layouts",{...deck,plans:[plan],measure_text:true});
+  assert.ok(allocation.ready && allocation.measured);
+  plan.layout_id = allocation.pages[0].selected;
+  const {revision,slide} = await call("put_slide",{...page,plan});
+  assert.equal(slide.plan.layout_id,plan.layout_id);
   const first = await call("render_slide",page,true);
   await call("record_review",{...page,review:{evidence_id:first.evidence_ids[0],
     verdict:"fail",summary:"Protocol fixture: pluralize days."}});
