@@ -1,9 +1,11 @@
 """Native editable PPTX renderer for the initial Slide IR element set."""
 from pathlib import Path
+
 from pptx import Presentation
 from pptx.dml.color import RGBColor
 from pptx.util import Inches, Pt
-from agentic_presentation.schemas import SlideIR, ElementType
+
+from agentic_presentation.schemas import ElementType, SlideIR
 
 
 def _rgb(value: str) -> RGBColor:

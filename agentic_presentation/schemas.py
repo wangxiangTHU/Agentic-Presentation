@@ -3,7 +3,8 @@ from __future__ import annotations
 
 from enum import StrEnum
 from typing import Literal
-from pydantic import BaseModel, Field, ConfigDict
+
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class StrictModel(BaseModel):
@@ -31,7 +32,7 @@ class ContentIR(StrictModel):
     objective: str
     claims: list[Claim] = Field(default_factory=list)
     source_ids: list[str] = Field(default_factory=list)
-    narrative: list["NarrativeSection"] = Field(default_factory=list)
+    narrative: list[NarrativeSection] = Field(default_factory=list)
 
 
 class NarrativeSection(StrictModel):

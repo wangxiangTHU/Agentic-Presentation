@@ -1,6 +1,7 @@
 import pytest
 from pydantic import ValidationError
-from agentic_presentation.schemas import SlideElement, ElementType
+
+from agentic_presentation.schemas import ElementType, SlideElement
 
 
 def test_rejects_negative_geometry():

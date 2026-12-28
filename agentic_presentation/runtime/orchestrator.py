@@ -1,6 +1,7 @@
 """Bounded orchestration with explicit quality gates and targeted revision."""
 from dataclasses import dataclass, field
-from agentic_presentation.schemas import ContentIR, DesignIR, SlideIR, CritiqueIR, PresentationIR
+
+from agentic_presentation.schemas import ContentIR, CritiqueIR, DesignIR, PresentationIR, SlideIR
 
 
 @dataclass

@@ -1,5 +1,5 @@
 """Deterministic slide geometry and structural validation."""
-from agentic_presentation.schemas import SlideIR, CritiqueIR, CritiqueIssue, CritiqueSeverity
+from agentic_presentation.schemas import CritiqueIR, CritiqueIssue, CritiqueSeverity, SlideIR
 
 
 def validate_slide(slide: SlideIR) -> CritiqueIR:

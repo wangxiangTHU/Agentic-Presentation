@@ -1,5 +1,5 @@
-from agentic_presentation.schemas import SlideIR, SlideElement, ElementType
 from agentic_presentation.engines.validation import validate_slide
+from agentic_presentation.schemas import ElementType, SlideElement, SlideIR
 
 
 def test_detects_out_of_bounds_element():
