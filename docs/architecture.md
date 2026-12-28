@@ -22,6 +22,11 @@ flowchart TD
   B --> P
   P --> I["SlideIR · 解析后的可编辑对象"]
   I --> W["Chromium 预览与测量"]
+  W --> M["宿主视觉模型 · 观察具体元素与前后页"]
+  M --> C["限定的版式或图层修改"]
+  C --> F["检查几何、主体、反差并重新渲染"]
+  F -->|通过后随机排列两版| M
+  M -->|保留或停止| R
   I --> X["原生 PPTX 导出"]
   W -->|当前截图且无溢出| X
   X --> O["PowerPoint / LibreOffice 回读"]
@@ -40,6 +45,8 @@ flowchart TD
 | 宿主与工具 | [宿主指引](../skills/agentic-presentation/SKILL.md)组织任务，[注册表](../agentic_presentation/tools/api.py)负责校验、分发与工作区锁 | 模型凭据留在宿主，工具不代签审查。原有四个 Agent 接口仍为可选示例 |
 | 设计知识 | [设计指引](../agentic_presentation/tools/direction.py)提供行业、任务、听众与信息关系建议。[案例检索](../agentic_presentation/tools/cases.py)返回曾经通过复核的组合 | 先检查新内容的槽位。显式要求优先。历史采用次数只供参考 |
 | 整稿规划 | [选版器](../agentic_presentation/tools/art_direction.py)比较相同输入的候选图层，再优化页面序列。[整稿检查](../agentic_presentation/tools/deck_audit.py)读取实际页面与渲染证据 | 保留原始页面顺序、事实和显式要求。度量只辅助判断，不签署审查 |
+| 视觉迭代 | [候选与复选](../agentic_presentation/tools/vision.py)负责保存画面、处理有界修改和保留首选版本。[MCP 适配器](../agentic_presentation/server/mcp.py)可请求客户端采样 | 模型等待期间释放工作区锁，回来后重验上下文。仅显式打开采样时请求客户端调用模型 |
+| 整稿复评 | [整稿评审](../agentic_presentation/tools/deck_vision.py)从全稿缩略图收集优先级，复用单页迭代，再比较两个完整序列 | 以整套预览为依据。局部入选只代表候选，整稿偏好明确才返回一组修改。保存和交付审查独立进行 |
 | 页面计划 | [数据模型](../agentic_presentation/schemas.py)把编辑内容和设计约束保存在 PagePlan。组件编译到普通画布，预设保留组件绑定 | 页面和元素有稳定 ID。原始组件输入仍由宿主持有，不能从任意修改后的画布无损恢复 |
 | 编译与导出 | [布局](../agentic_presentation/tools/layouts.py)和[画布](../agentic_presentation/tools/freeform.py)生成 SlideIR。HTML 和 PPTX 共享元素几何，分别渲染 | 在编译阶段求值。导出器不重新选版，回读核对对象、文字、图片以及条形位置和颜色 |
 | 修正与复核 | [提案](../agentic_presentation/tools/revision.py)隔离候选改动，[验收](../agentic_presentation/tools/quality.py)按当前依赖重新计算可交付状态 | 旧版本不能覆盖新版本，候选图不能充当审查证据，复核由实际看过画面的宿主或作者完成 |
@@ -73,8 +80,9 @@ flowchart TD
 
 1. 经作者同意后加入以团队和品牌为范围的规则。记录适用条件、反例、可撤回的来源与规则版本。
    先验证结构化检索在未见过的任务上有收益，再评估语义检索。
-2. 用[整稿对照回放](deck-direction.md)检验现有选版规则。固定内容并打乱左右顺序，记录选中和拒绝的原因。
-   分开报告整稿偏好、找到关键数字所需时间和实际改动页数，保留未参与调参的行业作为留出集。
+2. 用[整稿对照回放](deck-direction.md)和[逐轮盲选](vision-review.md)对比规则初稿和视觉迭代。
+   下一步让独立读者在未参与调参的行业任务上复选。按任务统计首选比例、平局率、找到关键数字所需时间、
+   失败率和每次采纳的成本。同一页多轮评审应合并报告，避免给返工次数多的页面更高权重。
 3. 选择一类高频图表接入带数据表的 PowerPoint 原生图表。与现有形状导出的结果对照，
    验证改数、编辑、跨 Office 回读、字体替换及降级说明，再扩展其他图表。
 

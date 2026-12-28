@@ -16,6 +16,7 @@ from .atomic_catalog import find_atomic_layouts
 from .atomic_themes import get_theme_tokens
 from .cases import find_design_cases, forget_design_case, remember_design_case
 from .deck_audit import audit_deck_design
+from .deck_vision import refine_deck_design
 from .direction import design_library, recommend_design
 from .layouts import get_design_system, query_layouts
 from .pages import inspect_slide, put_slide, validate_slide
@@ -24,6 +25,7 @@ from .quality import apply_slide_patch, get_task_status, record_review, validate
 from .rendering import export_pptx, render_deck, render_slide
 from .revision import propose_slide_revision
 from .source import inspect_source, list_assets
+from .vision import refine_slide_design
 from .visual import analyze_render
 from .workspace import (
     Workspace,
@@ -111,6 +113,8 @@ TOOLS = {
         render_deck,
         analyze_render,
         audit_deck_design,
+        refine_slide_design,
+        refine_deck_design,
         export_pptx,
         propose_slide_revision,
         apply_slide_patch,
