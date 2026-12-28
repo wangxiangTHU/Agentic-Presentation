@@ -8,6 +8,7 @@ from pydantic import Field
 from agentic_presentation.engines.pptx import verify_pptx
 from agentic_presentation.schemas import (
     BarValue,
+    BridgeValue,
     Copy,
     CritiqueIssue,
     Identifier,
@@ -24,7 +25,7 @@ from .workspace import Workspace, safe_child, save, task
 class Patch(Page):
     expected_revision: str
     element_id: Identifier
-    value: Copy | BarValue | None = None
+    value: Copy | BarValue | BridgeValue | None = None
     layer: Layer | None = None
 
 

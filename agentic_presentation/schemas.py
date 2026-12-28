@@ -72,6 +72,34 @@ class BarValue(StrictModel):
     value: float = Field(ge=0, le=1e12, strict=True)
 
 
+class BridgeStep(StrictModel):
+    label: str = Field(min_length=1, max_length=24, pattern=r"\S")
+    delta: int = Field(strict=True, ge=-(10**9), le=10**9)
+
+
+class BridgeValue(StrictModel):
+    """Exact integer units. Include expected_end to independently reconcile the total."""
+
+    start: int = Field(strict=True, ge=0, le=10**9)
+    start_label: str = Field(min_length=1, max_length=24, pattern=r"\S")
+    end_label: str = Field(min_length=1, max_length=24, pattern=r"\S")
+    unit: str = Field(min_length=1, max_length=10, pattern=r"\S")
+    steps: list[BridgeStep] = Field(min_length=1, max_length=6)
+    expected_end: int | None = Field(default=None, strict=True, ge=0)
+
+    @model_validator(mode="after")
+    def reconcile(self):
+        balance = peak = self.start
+        for step in self.steps:
+            balance += step.delta
+            if balance < 0:
+                raise ValueError("Bridge balances must stay nonnegative")
+            peak = max(peak, balance)
+        if peak == 0 or (self.expected_end is not None and balance != self.expected_end):
+            raise ValueError("Bridge needs a positive peak and a reconciled end value")
+        return self
+
+
 class ImagePlacement(StrictModel):
     """Relative position in the available padding (contain) or overflow (cover)."""
 
@@ -144,7 +172,11 @@ class Frame(StrictModel):
     locked: bool = False
 
 
+Font = Annotated[str, Field(pattern=r"^[\w -]{1,64}$")]
+
+
 class TextFrame(Frame):
+    font_family: Font | None = None
     kind: Literal["text"]
     size: PointSize
     bold: bool | None = None
@@ -183,7 +215,19 @@ class BarFrame(Frame):
     value_width: float = Field(default=1.0, gt=0, le=12)
 
 
-Layer = Annotated[TextFrame | PhotoFrame | Surface | BarFrame, Field(discriminator="kind")]
+class BridgeFrame(Frame):
+    """Waterfall chart including a starting value, contributions and a computed end."""
+
+    kind: Literal["bridge"]
+    size: PointSize = 17
+    color: Paint = "foreground"
+    fill: Paint = "accent"
+    total: Paint = "foreground"
+
+
+Layer = Annotated[
+    TextFrame | PhotoFrame | Surface | BarFrame | BridgeFrame, Field(discriminator="kind")
+]
 
 
 class FreeCanvas(StrictModel):
@@ -205,7 +249,9 @@ class PagePlan(StrictModel):
     layout_id: LayoutId | None = None
     tone: Literal["base", "contrast"] = "base"
     canvas: FreeCanvas | None = None
-    content: dict[Identifier, Copy | BarValue] = Field(default_factory=dict, max_length=80)
+    content: dict[Identifier, Copy | BarValue | BridgeValue] = Field(
+        default_factory=dict, max_length=80
+    )
     components: list[Component] = Field(default_factory=list, max_length=6)
     source_claim_ids: list[Identifier] = Field(default_factory=list, max_length=30)
     evidence: list[Evidence] = Field(default_factory=list, max_length=30)
@@ -213,6 +259,8 @@ class PagePlan(StrictModel):
     @model_validator(mode="after")
     def bindings(self):
         if self.canvas is None:
+            if any(isinstance(v, BridgeValue) for v in self.content.values()):
+                raise ValueError("A waterfall requires a canvas")
             if len(self.content) > 6:
                 raise ValueError("Use a canvas for more than six content entries")
             return self
@@ -231,7 +279,11 @@ class PagePlan(StrictModel):
                 continue
             bound.add(layer.id)
             value = self.content.get(layer.id)
-            if value is None or (layer.kind == "bar") != isinstance(value, BarValue):
+            if (
+                value is None
+                or (layer.kind == "bar") != isinstance(value, BarValue)
+                or (layer.kind == "bridge") != isinstance(value, BridgeValue)
+            ):
                 raise ValueError(f"{layer.id}: missing or incompatible content")
             if layer.kind == "image" and not value.lower().endswith((".png", ".jpg", ".jpeg")):
                 raise ValueError(f"{layer.id}: expected a PNG or JPEG asset")
@@ -282,6 +334,7 @@ class ElementType(StrEnum):
 
 
 class SlideElement(ImagePlacement):
+    font_family: Font | None = None
     id: str
     type: ElementType
     x: float = Field(ge=0)

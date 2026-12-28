@@ -3,6 +3,7 @@
 from agentic_presentation.schemas import (
     BarFrame,
     BarValue,
+    BridgeFrame,
     DesignTokens,
     Frame,
     PagePlan,
@@ -13,6 +14,7 @@ from agentic_presentation.schemas import (
     TextFrame,
 )
 
+from .bridge import waterfall
 from .themes import page_tokens
 from .workspace import Task
 
@@ -113,8 +115,13 @@ def compile_canvas(plan: PagePlan, spec: Task) -> SlideIR:
                     color=ink,
                     align=f.align,
                     font_size=f.size,
+                    font_family=f.font_family,
                     bold=f.bold,
                 )
+            )
+        elif isinstance(f, BridgeFrame):
+            elements.extend(
+                waterfall(f, val, paint(t, f.color), paint(t, f.fill), paint(t, f.total))
             )
         elif isinstance(f, BarFrame):
             start = f.x + f.label_width

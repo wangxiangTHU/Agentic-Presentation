@@ -68,10 +68,16 @@ def validate_slide(slide: SlideIR, *, check_font: bool = True) -> CritiqueIR:
             issue("overlap", f"Overlaps {b.id}", a.id)
     if not slide.elements:
         issue("empty_slide", "No elements")
-    if check_font and any(el.type == "text" for el in slide.elements) and not font_available(
-        slide.tokens.font_family
-    ):
-        issue("missing_font", slide.tokens.font_family)
+    if check_font:
+        for family in sorted(
+            {
+                el.font_family or slide.tokens.font_family
+                for el in slide.elements
+                if el.type == "text"
+            }
+        ):
+            if not font_available(family):
+                issue("missing_font", family)
     return CritiqueIR(
         slide_id=slide.slide_id, issues=issues, passed=not issues, summary=f"{len(issues)} issue(s)"
     )

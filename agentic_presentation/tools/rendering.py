@@ -8,7 +8,7 @@ from uuid import uuid4
 from PIL import Image
 from pydantic import Field
 
-from agentic_presentation.engines.html import browser_page, html, measure_overflow
+from agentic_presentation.engines.html import browser_page, html, measure_overflow, png
 from agentic_presentation.engines.office import comparison, roundtrip
 from agentic_presentation.engines.pptx import render_presentation
 from agentic_presentation.schemas import StrictModel
@@ -76,7 +76,7 @@ def render(folder: Path, pos: int, page: Inspection, browser) -> Preview:
         raise ValueError(f"Fix slide {pos} with validate_slide before rendering")
     source = html(page.slide, folder / "assets")
     overflow = measure_overflow(browser, source)
-    image = browser.screenshot(type="png")
+    image = png(browser)
     files = {f"slide-{pos}.html": source.encode(), f"slide-{pos}.png": image}
     for name, data in files.items():
         atomic(qa(folder, name), data)

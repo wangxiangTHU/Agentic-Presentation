@@ -34,6 +34,12 @@ try {
   assert.ok(tools.every(t => t.inputSchema && t.outputSchema));
   const profile = await call("get_capabilities",{});
   assert.ok(profile.html_screenshot && profile.pptx_preview,"Requires Chrome and Office");
+  const library = await call("design_library",{keyword:"仓储"});
+  assert.ok(library.industries.logistics);
+  const guide = await call("recommend_design",{
+    industry:"research",purpose:"defense",audience:"experts",relationship:"uncertainty"
+  });
+  assert.equal(guide.options[0].key,"journal");
   const {workspace_id} = await call("create_presentation_workspace",{slide_count:1});
   const deck = {workspace_id};
   const page = {...deck,position:1};
@@ -49,6 +55,8 @@ try {
   const {revision,slide} = await call("put_slide",{...page,plan});
   assert.equal(slide.plan.layout_id,plan.layout_id);
   const first = await call("render_slide",page,true);
+  const pixels = await call("analyze_render",{...page,evidence_id:first.evidence_ids[0]},true);
+  assert.ok(pixels.before.length && pixels.changes.length===0);
   await call("record_review",{...page,review:{evidence_id:first.evidence_ids[0],
     verdict:"fail",summary:"Protocol fixture: pluralize days."}});
   await call("apply_slide_patch",{...page,expected_revision:revision,

@@ -9,6 +9,7 @@ from pptx import Presentation
 from pptx.dml.color import RGBColor
 from pptx.enum.shapes import MSO_CONNECTOR, MSO_SHAPE
 from pptx.enum.text import MSO_ANCHOR, MSO_AUTO_SIZE, PP_ALIGN
+from pptx.oxml.xmlchemy import OxmlElement
 from pptx.util import Inches, Pt
 
 from agentic_presentation.schemas import ElementType, SlideIR
@@ -51,7 +52,11 @@ def render_presentation(
                 paragraph.space_before = paragraph.space_after = Pt(0)
                 size = item.font_size or model.tokens.body_size
                 paragraph.line_spacing = Pt(size * 1.2)
-                paragraph.font.name = model.tokens.font_family
+                paragraph.font.name = item.font_family or model.tokens.font_family
+                if item.font_family:
+                    east = OxmlElement("a:ea")
+                    east.set("typeface", item.font_family)
+                    paragraph.font._rPr.append(east)
                 paragraph.font.size = Pt(size)
                 paragraph.font.bold = (
                     item.bold if item.bold is not None else item.role in ("title", "metric")
