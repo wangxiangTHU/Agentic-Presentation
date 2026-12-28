@@ -46,6 +46,7 @@ def _libreoffice(path: Path, outputs: list[Path], size: tuple[int, int]) -> None
                 tmp,
                 str(path),
             ],
+            stdin=subprocess.DEVNULL,
             check=True,
             capture_output=True,
             timeout=90,
@@ -71,8 +72,9 @@ def roundtrip(path: Path, outputs: list[Path], size: tuple[int, int], backend: s
                 str(size[1]),
                 *map(str, outputs),
             ],
+            stdin=subprocess.DEVNULL,
             check=True,
-            timeout=90,
+            timeout=45,
             capture_output=True,
         )
     elif backend == "libreoffice":

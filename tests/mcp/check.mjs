@@ -1,0 +1,59 @@
+// Protocol interoperability fixture. No model is called or scored.
+import assert from "node:assert/strict";
+import {readFile, mkdtemp} from "node:fs/promises";
+import {tmpdir} from "node:os";
+import {join} from "node:path";
+import {Client} from "@modelcontextprotocol/sdk/client/index.js";
+import {StdioClientTransport} from "@modelcontextprotocol/sdk/client/stdio.js";
+
+const root = await mkdtemp(join(tmpdir(), "presentation-client-"));
+const plan = JSON.parse(await readFile(new URL("./scenario.json", import.meta.url), "utf8"));
+const client = new Client({name:"presentation-test",version:"1.0.0"});
+const transport = new StdioClientTransport({
+  command: process.argv[2] ?? "python",
+  args: ["-m", "agentic_presentation", "--root", root, "serve"]
+});
+let calls = 0;
+async function call(name, args, hasImage = false) {
+  const result = await client.callTool({name,arguments:args});
+  assert.equal(result.isError, false, result.content[0].text.slice(0,300));
+  assert.ok(result.structuredContent.ok);
+  if (hasImage) {
+    const png = result.content.find(block => block.type === "image");
+    assert.equal(png.mimeType, "image/png");
+    const bytes = Buffer.from(png.data,"base64");
+    assert.deepEqual(bytes,await readFile(result.structuredContent.images[0]));
+  }
+  calls++;
+  return result.structuredContent.data;
+}
+const start = Date.now();
+try {
+  await client.connect(transport);
+  const {tools} = await client.listTools();
+  assert.ok(tools.every(t => t.inputSchema && t.outputSchema));
+  const profile = await call("get_capabilities",{});
+  assert.ok(profile.html_screenshot && profile.pptx_preview,"Requires Chrome and Office");
+  const {workspace_id} = await call("create_presentation_workspace",{slide_count:1});
+  const deck = {workspace_id};
+  const page = {...deck,position:1};
+  const {revision} = await call("put_slide",{...page,plan});
+  const first = await call("render_slide",page,true);
+  await call("record_review",{...page,review:{evidence_id:first.evidence_ids[0],
+    verdict:"fail",summary:"Protocol fixture: pluralize days."}});
+  await call("apply_slide_patch",{...page,expected_revision:revision,
+    element_id:"second",value:"Trial B   6 days"});
+  assert.deepEqual((await call("get_task_status",deck)).reviews,{});
+  const next = await call("render_slide",page,true);
+  assert.notEqual(first.evidence_ids[0],next.evidence_ids[0]);
+  const fixture = {verdict:"pass",summary:"Automated protocol fixture only"};
+  await call("record_review",{...page,review:{...fixture,evidence_id:next.evidence_ids[0]}});
+  await call("render_deck",deck,true);
+  const exported = await call("export_pptx",deck,true);
+  await call("record_review",{...deck,review:{...fixture,evidence_id:exported.evidence_id}});
+  assert.equal((await call("validate_deck",deck)).complete,true);
+  console.log(JSON.stringify({tools:tools.length,calls,ms:Date.now()-start,
+    renderer:exported.renderer,delta:exported.pixel_deltas,comparison:exported.images[0]}));
+} finally {
+  await client.close();
+}
