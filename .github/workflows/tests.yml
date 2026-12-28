@@ -31,6 +31,8 @@ jobs:
         run: python -m examples.demo --root "$RUNNER_TEMP/presentation-demo"
       - name: Smoke test the ten-page photo deck
         run: python -m examples.warehouse --root "$RUNNER_TEMP/warehouse-demo" --theme harbor
+      - name: Render the host-authored canvas and compare with Office
+        run: python -m examples.studio --root "$RUNNER_TEMP/canvas-demo"
       - name: Run JavaScript MCP client against the same scenario
         run: |
           npm install --prefix ./tests/mcp --no-audit --no-fund --ignore-scripts @modelcontextprotocol/sdk@1.32.3

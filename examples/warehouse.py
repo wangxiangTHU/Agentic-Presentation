@@ -5,10 +5,6 @@ import json
 import shutil
 from pathlib import Path
 
-from agentic_presentation.engines.validation import font_available
-from agentic_presentation.tools.api import invoke
-from agentic_presentation.tools.themes import PRESETS
-
 MEDIA = Path(__file__).with_name("warehouse_media")
 
 
@@ -151,6 +147,9 @@ def plans():
 
 
 def demo(root: Path, *, theme="harbor", assets=MEDIA):
+    from agentic_presentation.engines.validation import font_available
+    from agentic_presentation.tools.api import invoke
+
     def call(tool, **args):
         result = invoke(root, tool, args)
         if not result.ok:
@@ -213,6 +212,8 @@ def demo(root: Path, *, theme="harbor", assets=MEDIA):
 
 
 if __name__ == "__main__":
+    from agentic_presentation.tools.themes import PRESETS
+
     parser = argparse.ArgumentParser()
     parser.add_argument("--root", type=Path, default=Path(".presentation-workspaces"))
     parser.add_argument("--theme", choices=sorted(PRESETS), default="harbor")

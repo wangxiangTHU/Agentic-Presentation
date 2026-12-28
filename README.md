@@ -1,29 +1,60 @@
 # Agentic Presentation
 
-本地、模型无关的 PPT 工具。用户自己的 AI 负责内容、叙事、版式选择和视觉判断。
-同一个宿主就能完成全部工作。服务端不需要模型密钥，也不调用模型 API。
+用户自己的 AI 负责叙事和构图，可以逐页决定图层、留白、字号、图文比例与重点。
+工具负责测量、提出有限调整、渲染、原生导出和复核。一个宿主即可完成全流程。
+服务端不需要模型密钥，也不调用模型 API。22 种预设版式仍可按需选用。
 
-## 先跑中文 Demo
+## 先跑自由画布 Demo
 
 在仓库根目录使用 Python 3.11 或以上版本，建议先激活虚拟环境。
 
 ```sh
 python -m pip install -e ".[mcp,render,pdf]"
-python -m examples.demo
+python -m examples.studio
 ```
 
 - 默认寻找已安装的 Chrome、Edge 或 Chromium。缺少浏览器时执行
   `python -m playwright install chromium`，也可用 `PRESENTATION_CHROME` 指定可执行文件。
 - 示例选择微软雅黑、Noto Sans CJK SC、苹方或文泉驿正黑。Linux 上可安装
   `fonts-noto-cjk`。导出后回读需要 PATH 中的 `soffice` 或 Windows 桌面版 PowerPoint。
-- 示例使用虚构的仓库发货数据。先为三页筛选版式，在浏览器里测量文字，再按整稿分配。
-  写入页面后只改第二页标题，检查其余两页的预览证据是否保持有效，最后导出。
-  终端会打印工作区 ID、候选和入选版式、可编辑文件及对照图路径。
-  对照图左侧是 HTML，右侧是 Office 实际回读结果。
+- 样例含 10 页虚构的发货试点材料和 6 张 AI 模拟图片。[自由设计稿](examples/art_direction.py)
+  只属于这份样例。调用方可以跳过模板检索，直接提交自己的图层。
+  工作区内的 preflight.json 记录逐项调整，answer.pptx 保留可编辑对象。
+  导出对照图左侧是 HTML，右侧是 Office 实际回读。
 - `complete: false` 表示审查尚未完成。示例不生成虚假的审查记录。
   缺少 Office 时仍能生成草稿，但没有回读证据就不能通过交付检查。
 
-## 跑完整的图文样例
+## 让自己的 AI 画一页
+
+在工作区内调用 `preflight_canvas`，传入 workspace_id 与 plans 数组。
+下面是一条 plan。位置和尺寸单位为英寸，字号为磅。宽屏画布为 13⅓ × 7½ 英寸。
+
+```json
+{
+  "slide_id": "lead",
+  "title": "哪些订单最晚发出？",
+  "role": "cover",
+  "purpose": "说明本周复盘重点",
+  "content": {"scope": "单仓试点 · 第 1 周"},
+  "canvas": {
+    "background": "#083B39",
+    "x_guides": [0.85],
+    "layers": [
+      {"id":"scope","kind":"text","x":0.87,"y":0.8,"width":7,"height":0.6,"size":20,"color":"#FFB763"},
+      {"id":"title","kind":"text","x":0.85,"y":3,"width":11,"height":1.5,"size":54,"grow":true}
+    ]
+  }
+}
+```
+
+- 默认只检查。传入 `repair=true` 后，会在允许的范围内提出修正，原稿与已有工作区页面均保持不变。
+  阅读 changes、warnings 和 blockers。确认 ready 之后，将返回的 plan 传给 `put_slide`。
+  选用画布时省略 layout_id 和 components。不同页面可自由混用两种模式。
+- `render_deck` 复用已有画面，其余页共用一个离线浏览器。用 `export_pptx` 回读检查结果。
+  `apply_slide_patch` 支持按 ID 替换一个内容值或一个图层，需传当前版本号。改动后复查该页和整稿。
+- [完整画布约定、适用范围与三版对照](docs/free-canvas.md)
+
+## 可选的模板选版示例
 
 ```sh
 python -m examples.warehouse --theme harbor
@@ -31,7 +62,7 @@ python -m examples.warehouse --theme harbor
 
 这个 10 页的单仓试点提案自带 6 张 AI 生成的模拟场景图，数据仅用于演示。
 可以用 `--assets` 指向同名 JPG 素材目录，或将主题换成 `press`、`signal` 或 `editorial`。
-示例只给出内容、图片焦点和页面明暗，10 页均由工具分配版式。与上面的三页示例相同，
+示例只给出内容、图片焦点和页面明暗，10 页均由工具分配版式。与自由画布示例相同，
 导出后需要看过逐页对照图再记录审查。查看 [Dashi 主题源码和运行验证](docs/theme-audit.md)。
 
 1. 调用 `get_design_system`，例如传入 `{"theme":"harbor"}`。可直接编辑返回的
@@ -47,7 +78,7 @@ python -m examples.warehouse --theme harbor
    图片比例来自实际文件，缺失或不可读会阻止整稿就绪。无工作区的
    `query_layouts` 仅检查结构和几何。确定后把 selected 作为 layout_id 传给 put_slide。
 4. statement 的大数字使用 metric 加可选 text，comparison 或 timeline 可交替传
-   两到三组 metric、text。所有组件共用六项上限，标题单列。
+   两到三组 metric、text。模板模式每页最多六个组件，标题单列。自由画布允许 80 个图层。
 
 ## 用同样的输入比较排版
 
@@ -68,12 +99,13 @@ python -m examples.demo --repeat-chart
 
 | 工具 | 输入与行为 |
 |---|---|
+| `preflight_canvas` | 无写入地检查自由画布，返回可选修正、阻塞项、行数和保留画面比例 |
 | `query_layouts` | 不传 plan 时列出原有角色契约。传入 plan、aspect、design 时额外返回 ranking，含候选版式、评分、容量、绑定及淘汰原因 |
 | `allocate_deck_layouts` | 提供 workspace_id 与按页序排列的 plans。可指定 seed 和 measure_text。按工作区的实际主题和画幅筛选，返回每页 selected 和整稿 blockers |
-| `put_slide` | 把 selected 写入原 plan 的 layout_id 再提交。存储时重新检查容量和绑定，未指定 layout_id 时仍用固定版式 |
+| `put_slide` | 把 selected 写入原 plan 的 layout_id 再提交。存储时重新检查容量和绑定，无画布且未指定 layout_id 时沿用固定版式 |
 | `apply_slide_patch` | 按原组件 ID 修改内容并沿用已选版式。若内容超出容量，先重新查询，再带当前版本换版 |
 
-12 种布局覆盖开场、列表、分栏、网格、条形图、柱形图和图文页。筛选时检查组件类型、
+22 种预设版式覆盖开场、列表、分栏、网格、条形图、柱形图和图文页。筛选时检查组件类型、
 必填数量、文字长度、可用宽高和图片槽。所有内容必须能按原 ID 写入。用
 `measure_text=true` 可让 Chromium 逐个检查候选版式是否溢出，示例已开启。
 评分考虑角色与换行，整稿分配最多保留 48 条候选序列，并降低临近页面重复排法的得分。
