@@ -145,6 +145,24 @@ def check_contrast(browser, slide, plan, repair):
     return readings, changes
 
 
+def load_verified(browser, folder, current, pos):
+    """Load the exact slide for sampling after checking its preview record."""
+    source = rgb(qa(folder, f"slide-{pos}.png").read_bytes())
+    actual = rgb(capture(browser, current.slide, folder))
+    if source.size != actual.size:
+        raise ValueError(f"Slide {pos} preview size changed. Render slide again")
+    # Separate Chrome processes can round an antialiased edge differently.
+    difference = ImageChops.difference(actual, source)
+    if (
+        any(hi > 2 for _, hi in difference.getextrema())
+        or sum(sum(channel.histogram()[1:]) for channel in difference.split())
+        > 0.001 * source.width * source.height
+    ):
+        raise ValueError(
+            f"Slide {pos} preview changed at {difference.getbbox()}. Render slide again"
+        )
+
+
 def analyze_render(folder: Path, request: Analyze) -> Visual:
     """Measure contrast at actual glyph positions in a current preview. Optional opening_style checks visible photo area. repair renders a proposed canvas without saving or approving it."""
     pos = request.position
@@ -162,18 +180,7 @@ def analyze_render(folder: Path, request: Analyze) -> Visual:
     images = [str(original)]
     warnings = []
     with renderer(current) as browser:
-        source = rgb(original.read_bytes())
-        # File hashes and the evidence token are checked exactly by preview().
-        # Separate Chrome processes can round an antialiased edge differently.
-        difference = ImageChops.difference(rgb(capture(browser, current.slide, folder)), source)
-        if (
-            any(hi > 2 for _, hi in difference.getextrema())
-            or sum(sum(channel.histogram()[1:]) for channel in difference.split())
-            > 0.001 * source.width * source.height
-        ):
-            raise ValueError(
-                f"Slide {pos} preview changed at {difference.getbbox()}. Render slide again"
-            )
+        load_verified(browser, folder, current, pos)
         share = (
             inspect_opening(browser, request.opening_style, warnings)
             if request.opening_style

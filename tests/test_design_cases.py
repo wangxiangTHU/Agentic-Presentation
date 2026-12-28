@@ -50,7 +50,10 @@ def test_approved_case_retrieval_with_real_round_trip(tmp_path):
         pytest.skip("Needs Chromium and an Office renderer")
     book = call(tmp_path, "create_presentation_workspace", slide_count=2)
     ws = {"workspace_id": book.workspace_id}
-    sources = [raw("chart", "consulting") | {"slide_id": key} for key in ("one", "two")]
+    sources = [
+        raw("chart", "consulting") | {"slide_id": key, "treatment": "wide_chart"}
+        for key in ("one", "two")
+    ]
     for i, source in enumerate(sources, 1):
         plan = call(tmp_path, "compose_atomic_slide", **source).plan
         call(tmp_path, "put_slide", **ws, position=i, plan=plan.model_dump())
@@ -74,7 +77,7 @@ def test_approved_case_retrieval_with_real_round_trip(tmp_path):
         assert private not in record
     hits = call(tmp_path, "find_design_cases", **query)
     assert [c.model_dump() for c in hits.candidates] == [
-        {"layout": "chart", "theme": "consulting", "reviewed_decks": 1}
+        {"layout": "chart", "theme": "consulting", "treatment": "wide_chart", "reviewed_decks": 1}
     ]
     for change in [
         {"context": CONTEXT | {"medium": "stage"}},

@@ -18,6 +18,7 @@ from .direction import resolve
 from .guidebook import AUDIENCES, INDUSTRIES, PURPOSES, RELATIONS
 from .pages import Page, inspect
 from .quality import status
+from .treatments import Treatment, choices
 from .workspace import safe_child, save, workspace
 
 
@@ -41,6 +42,7 @@ class CaseContext(StrictModel):
 class Recipe(StrictModel):
     layout: str
     theme: ThemeKey
+    treatment: Treatment = "classic"
 
 
 class DesignCase(Recipe):
@@ -84,6 +86,7 @@ def remember_design_case(folder: Path, request: Remember) -> DesignCase:
     entry = DesignCase(
         layout=original.layout,
         theme=request.source.theme,
+        treatment=request.source.treatment,
         context=context,
         deck_evidence=request.deck_evidence,
     )
@@ -123,7 +126,7 @@ class Suggestions(StrictModel):
 
 
 def find_design_cases(root: Path, request: Recall) -> Suggestions:
-    """Suggest opt-in layout and theme pairs for matching context and valid new slots.
+    """Suggest opt-in layouts, treatments and themes for matching context and valid new slots.
     Counts are distinct, currently approved workspaces. Never auto-apply a suggestion.
     """
     context = request.context.canonical()
@@ -151,6 +154,7 @@ def find_design_cases(root: Path, request: Recall) -> Suggestions:
                     for item in read_book(folder).entries.values()
                     if item.context == context
                     and item.layout in eligible
+                    and item.treatment in choices(item.layout, bool(request.content.image))
                     and request.theme in (None, item.theme)
                 ]
                 if not cases:
@@ -159,7 +163,7 @@ def find_design_cases(root: Path, request: Recall) -> Suggestions:
                 if state.complete:
                     counts.update(
                         {
-                            (item.layout, item.theme)
+                            (item.layout, item.theme, item.treatment)
                             for item in cases
                             if item.deck_evidence == state.deck_evidence
                         }
@@ -168,7 +172,7 @@ def find_design_cases(root: Path, request: Recall) -> Suggestions:
             skipped += 1
     return Suggestions(
         candidates=[
-            Precedent(layout=key[0], theme=key[1], reviewed_decks=counts[key])
+            Precedent(layout=key[0], theme=key[1], treatment=key[2], reviewed_decks=counts[key])
             for key in sorted(counts, key=lambda k: (-counts[k], k))
         ],
         skipped_workspaces=skipped,

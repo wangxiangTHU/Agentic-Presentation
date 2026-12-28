@@ -11,25 +11,32 @@ from agentic_presentation.schemas import (
     ImagePlacement,
     PagePlan,
     StrictModel,
+    Subject,
 )
 
 from .atomic_catalog import LAYOUTS, AtomicContent, Lookup, check, find_atomic_layouts
 from .atomic_themes import ThemeKey, ThemeTokens, palettes
 from .composition import clause_width, line_count, text_height
+from .treatments import Treatment, apply_treatment
 
 W, H = 40 / 3, 7.5
 
 
-class Compose(StrictModel):
+class PageInput(StrictModel):
     slide_id: Identifier
     purpose: Copy
     content: AtomicContent
-    theme: ThemeKey | ThemeTokens
     placement: ImagePlacement | None = None
+    subject: Subject | None = None
     layout: str | None = Field(None, max_length=48)
     tags: list[str] = Field(default_factory=list, max_length=12)
     evidence: list[Evidence] = Field(default_factory=list, max_length=30)
     source_claim_ids: list[Identifier] = Field(default_factory=list, max_length=30)
+
+
+class Compose(PageInput):
+    theme: ThemeKey | ThemeTokens
+    treatment: Treatment = "classic"
 
 
 class Composed(StrictModel):
@@ -497,11 +504,11 @@ class Page:
                 over=panel,
             )
 
-    def graph(self, paired=False):
+    def graph(self, paired=False, wide=False):
         t, c, m = self.t, self.c, self.m
         self.top()
         gap = 2 * self.g
-        w = (self.w - gap) / 2 if paired else self.w * 0.59
+        w = (self.w - gap) / 2 if paired else self.w if wide else self.w * 0.59
         for j, series in enumerate(c.charts):
             x = m + j * (w + gap)
             self.text(
@@ -514,7 +521,7 @@ class Page:
                 t.body_pt,
                 bold=True,
             )
-            dy = (H - m - 2.72) / len(series.points)
+            dy = ((5.48 if wide and not paired else H - m) - 2.72) / len(series.points)
             for k, p in enumerate(series.points):
                 key = f"bar{j}_{k}"
                 self.values[key] = p
@@ -526,14 +533,27 @@ class Page:
                     w,
                     dy - 0.025,
                     series=f"s{j}",
-                    size=t.label_pt,
-                    label_width=1.56,
-                    value_width=1.22,
+                    size=max(t.label_pt, 18) if wide else t.label_pt,
+                    label_width=(1.76 if paired else 2.06) if wide else 1.56,
+                    value_width=(0.95 if paired else 1.45) if wide else 1.22,
                     font_family=t.body_font,
                     fill={"kind": "series_peak", "peak": t.accent, "other": t.neutral_bar},
                     color=t.foreground,
                 )
-        if not paired:
+        if wide and not paired:
+            self.text(
+                "subtitle",
+                c.subtitle,
+                m,
+                5.84,
+                self.w,
+                1.12,
+                t.body_pt + 3,
+                ink=t.accent,
+                bold=True,
+                lines=2,
+            )
+        elif not paired:
             x = m + w + gap
             self.text(
                 "subtitle",
@@ -612,10 +632,17 @@ def compose_atomic_slide(root: Path, request: Compose) -> Composed:
             )
         )
     t = palettes()[request.theme] if isinstance(request.theme, str) else request.theme
-    if request.placement and not request.content.image:
+    if (request.placement or request.subject) and not request.content.image:
         raise ValueError("Image placement requires an image slot")
     page = Page(request.content, t, request.placement)
-    COMPONENTS[key](page)
+    if request.treatment == "classic":
+        COMPONENTS[key](page)
+    else:
+        apply_treatment(page, key, request.treatment)
+    if request.subject:
+        next(layer for layer in page.layers if layer["kind"] == "image")["subject"] = (
+            request.subject
+        )
     plan = PagePlan(
         slide_id=request.slide_id,
         title=request.content.title,
