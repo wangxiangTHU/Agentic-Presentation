@@ -1,9 +1,6 @@
-"""Bounded orchestration skeleton with explicit quality gates."""
+"""Bounded orchestration with explicit quality gates and targeted revision."""
 from dataclasses import dataclass, field
-from typing import Awaitable, Callable
-from agentic_presentation.schemas import (
-    ContentIR, DesignIR, SlideIR, CritiqueIR, PresentationIR
-)
+from agentic_presentation.schemas import ContentIR, DesignIR, SlideIR, CritiqueIR, PresentationIR
 
 
 @dataclass
@@ -25,6 +22,8 @@ class AgentBundle:
 
 
 class Orchestrator:
+    """Coordinates agents without allowing them to mutate shared run state."""
+
     def __init__(self, agents: AgentBundle, max_revisions: int = 2):
         if max_revisions < 0:
             raise ValueError("max_revisions must be non-negative")
@@ -37,8 +36,22 @@ class Orchestrator:
         state.design = await self.agents.design.run(state.content)
         state.slides = await self.agents.execution.run((state.content, state.design))
 
-        for slide in state.slides:
+        for index, slide in enumerate(state.slides):
             critique = await self.agents.critic.run(slide)
+            while (
+                not critique.passed
+                and state.revision_count < self.max_revisions
+                and hasattr(self.agents.execution, "revise")
+            ):
+                revised = await self.agents.execution.revise(
+                    slide, critique, state.content, state.design
+                )
+                if revised is None:
+                    break
+                slide = revised
+                state.revision_count += 1
+                critique = await self.agents.critic.run(slide)
+            state.slides[index] = slide
             state.critiques[slide.slide_id] = critique
 
         return PresentationIR(
