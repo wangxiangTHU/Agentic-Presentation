@@ -174,6 +174,20 @@ def purpose(name, goal, steps, finish, styles):
 
 
 PURPOSES = {
+    "annual_review": purpose(
+        "年终总结",
+        "用年度结果解释成果、差距与下一步改进",
+        "全年完成率与同比|季度转折与分项偏差|可核实的成果和未解决的问题|改进动作及负责人",
+        "说清哪几件事保留、改变，以及复核时间。",
+        "briefing journal",
+    ),
+    "annual_plan": purpose(
+        "年初规划",
+        "明确年度目标如何落到各季度、项目和资源上",
+        "上年基数与年度目标|季度节奏和增量来源|项目排期与预算|风险预案、首季动作和待决事项",
+        "明确请谁批准何种资源，首个检查节点放在何时。",
+        "briefing technical",
+    ),
     "decision": purpose(
         "立项与决策",
         "取得一项有边界的授权",

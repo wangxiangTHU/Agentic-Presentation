@@ -16,12 +16,13 @@ from agentic_presentation.tools.workspace import Task, browser_path
 def test_library_and_routing(tmp_path):
     book = call(tmp_path, "design_library")
     assert len(book.industries) == 13 and len(book.styles) == 8 and len(book.relationships) == 8
-    assert len(book.purposes) == 10 and len(book.audiences) == 6
+    assert {"annual_review", "annual_plan"} <= set(book.purposes)
+    assert len(book.purposes) == 12 and len(book.audiences) == 6
     assert "logistics" in call(tmp_path, "design_library", keyword="时间戳").industries
     assert set(SCENARIOS) == set(book.industries) - {"general"}
     for sector, scenarios in SCENARIOS.items():
         assert set(scenarios) == set(book.purposes)
-        assert len({a.key_page for a in scenarios.values()}) == 4
+        assert len({a.key_page for a in scenarios.values()}) == 6
         for name in scenarios:
             guide = recommend_design(
                 tmp_path,

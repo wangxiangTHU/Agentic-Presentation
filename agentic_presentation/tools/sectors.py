@@ -7,6 +7,7 @@ from pydantic import field_validator
 
 from agentic_presentation.schemas import PagePlan, StrictModel
 
+from . import year_pages
 from .academy import mix, underlays
 from .artboard import Spread
 from .atomic_catalog import LAYOUTS
@@ -30,6 +31,7 @@ class Context(StrictModel):
 
 
 LABELS = {
+    **{k: x[0] for k, x in year_pages.NOTES.items()},
     "variance": "预算差额",
     "quartiles": "四分位区间",
     "acceptance": "责任与验收",
@@ -42,9 +44,10 @@ LABELS = {
 # Stronger relevance when a matching task is declared. No sector supplies numbers,
 # status or causal links. Require content evidence even in the preferred sector.
 RULES = {
+    **{k: ("", year_pages.BOTH, x[1]) for k, x in year_pages.NOTES.items()},
     "variance": (
         "finance retail energy public logistics",
-        "review decision fundraising",
+        "review decision fundraising annual_review",
         "并排保留原数，用同一零线比较实际值与预算的差额。",
     ),
     "quartiles": (
@@ -153,6 +156,9 @@ def blocked(c):
 
 
 def match(key, c, ctx, ratio):
+    specific = year_pages.choose(key, c, ctx.occasion)
+    if specific:
+        return specific
     if key == "table":
         h = c.table.headers
         if len(h) != len(set(h)):
@@ -226,6 +232,9 @@ def advise(advice, key, c, ctx, ratio):
 def preference(name, ctx, trial):
     sectors, purposes, _ = RULES[name.split("-")[1]]
     fit = 3 * int(ctx.industry in sectors.split()) + 3 * int(ctx.occasion in purposes.split())
+    # Equal to the maximum retrieval term for a discrete annual schema match.
+    if name.split("-")[1] in year_pages.NOTES and ctx.occasion in year_pages.BOTH.split():
+        fit += 4
     clear = trial.metrics.get("tight_pairs") == 0 and trial.metrics.get("text_area", 1) < 0.29
     trial.diagnostics.update(context_bonus=fit, spacing_bonus=3 if clear else -5)
     return 19 + fit + trial.diagnostics["spacing_bonus"]
@@ -460,7 +469,11 @@ def build(key, row, name, theme, lab, trial, i, total, ratio):
     p.lab = lab
     trial.source = "场景判断 · " + LABELS[kind]
     trial.reasons.append(RULES[kind][2])
-    if kind in {"variance", "quartiles"}:
+    if kind in year_pages.NOTES:
+        if kind == "quarters":
+            trial.source += " · D3"
+        year_pages.build(p, kind)
+    elif kind in {"variance", "quartiles"}:
         trial.source += " · D3"
         measure_table(p, kind)
     elif kind in {"acceptance", "channels"}:

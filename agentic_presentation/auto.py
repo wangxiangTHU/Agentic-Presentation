@@ -117,8 +117,14 @@ def compare(story, assets, root, progress=print, *, gallery=True, theme=None):
     return paths
 
 
-def load_story(path):
+def load_story(path, *, annual_mode=None):
     text = Path(path).read_text(encoding="utf-8-sig")
+    from . import annual
+
+    if text.strip().splitlines()[:1] == [annual.HEADER]:
+        return annual.parse(text, annual_mode)
+    if annual_mode:
+        raise ValueError("请提供首行为 # 年度底稿 的文件")
     if Path(path).suffix.lower() in (".md", ".txt"):
         return parse_outline(text)
     data = json.loads(text)
@@ -156,8 +162,13 @@ def main():
         help="独立选择配色与字体，auto 只分析正文配图",
     )
     p.add_argument("--accent", help="自定义强调色，例如 #006555")
+    p.add_argument(
+        "--annual-mode",
+        choices=["annual_review", "annual_plan"],
+        help="从同一底稿选择年终总结或年初规划",
+    )
     args = p.parse_args()
-    story = load_story(args.source)
+    story = load_story(args.source, annual_mode=args.annual_mode)
     if args.reference:
         from .references import catalog, measure
 

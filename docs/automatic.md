@@ -2,9 +2,24 @@
 
 ## 在这台 Windows 电脑上直接使用
 
-双击解压目录中的 `Start.cmd`。本次工作区里的版本可以直接使用已经配置好的本机环境。程序默认加载美术馆样例。改左侧大纲，或打开自己的 Markdown、TXT、结构化 JSON，选择图片所在目录，点「自动排版并生成」。右侧可以逐页查看结果和选版依据，满意后点「另存为 PPTX」。处理时长取决于图片和候选数量。程序只使用本地文件，无需登录或模型密钥。
+双击解压目录中的 `Start.cmd`。本次工作区里的版本可以直接使用已经配置好的本机环境。程序默认加载年度底稿。改左侧大纲，或打开自己的 Markdown、TXT、结构化 JSON，选择图片所在目录，点「自动排版并生成」。右侧可以逐页查看结果和选版依据，满意后点「另存为 PPTX」。处理时长取决于图片和候选数量。程序只使用本地文件，无需登录或模型密钥。
 
 大纲和配图放在同一目录。桌面版的 Markdown 默认使用中性黑白，导入 JSON 时可沿用大纲中的主题。你也可以选择预设主题、跟随正文配图取色，或点「选主色」指定颜色。为了保证文字可读，过浅或过深的自选色可能调整明度，实际颜色记在 selection.json 中。点击「清除」取消自定义色。
+
+## 一份数据做年终总结和年初规划
+
+打开 `samples/annual.txt` 或在左侧编辑示例。左侧「场景」的第二个下拉框选择「年终总结」或「年初规划」，点击「自动排版并生成」。切换这个下拉框会保留刚才修改的底稿。每次生成的文件存到独立目录。重新从「示例」菜单加载会恢复样例文字。下拉框内的用途优先于底稿的用途。需要保留底稿时，建议先复制 TXT 文件再用文本编辑器编辑。
+
+全年预算、完成额与下一年目标各填四个季度。分项行从左到右填写名称、上年实际、本年预算、本年实际和来年目标。三组总量分别核对，季度合计和各分项合计不同会阻止导出。不用填千分位，不能把满意度、毛利率、去重人数等不可加总指标按季相加。正文中的原因、项目成果和风险说明由你提供。程序仅核算结构化数字，不会根据数字编造业务解释，也不会自动改写自由文字中的金额。请将样例团队、模拟数据说明和所有正文替换成自己的内容。
+
+目前支持 2 至 5 个业务分项，规划支持 2 至 5 个项目，填写 Q1 到 Q4 的起止季度。可整体省略预警或首季行动等选填模块。超出字数时按工具提示压缩。输入已按页组织好的 Markdown 或 JSON 也能单独使用各版式。两套默认配色仅作示范，主色可重新选择。参见[小红书 11 个账号的阅读记录](annual-notes.md)。
+
+命令行可分别运行
+
+```powershell
+python -m agentic_presentation.auto samples/annual.txt --annual-mode annual_review
+python -m agentic_presentation.auto samples/annual.txt --annual-mode annual_plan
+```
 
 ## 让同一个生成器处理不同场景
 
@@ -19,7 +34,7 @@
 
 候选先检查输入字段，行业与用途为适合的选项增加权重。预算表若有多个指标，需要在标题指明一个指标。数值含混、分位数顺序有误或样本量不完整时保留普通表格。表格行由 `highlight_row` 指定，从 1 开始。行业选择不会替你认定哪行异常。点「看排版思路」可先看建议，生成后用「换版式」查看通过测量的其他选项。
 
-脚本和 MCP 的 `compose_deck`、`get_composition_advice` 都接受上述可选字段。行业键可选 `research health manufacturing logistics software finance public education retail energy built culture general`，用途键可选 `decision review defense fundraising pitch launch training incident policy story`。这些是知识库分类，当前完整导出对照覆盖表中四组。
+脚本和 MCP 的 `compose_deck`、`get_composition_advice` 都接受上述可选字段。行业键可选 `research health manufacturing logistics software finance public education retail energy built culture general`，用途键可选 `annual_review annual_plan decision review defense fundraising pitch launch training incident policy story`。这些是知识库分类，前后对照覆盖表中四组，年度底稿另有两种用途。
 
 ## 正文设计决策
 

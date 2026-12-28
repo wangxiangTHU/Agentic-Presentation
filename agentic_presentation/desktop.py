@@ -13,6 +13,7 @@ from tkinter.scrolledtext import ScrolledText
 
 from PIL import Image, ImageTk
 
+from . import annual
 from .auto import compare, generate, switch
 from .outline import parse_outline
 from .references import catalog, ingest
@@ -284,7 +285,10 @@ class Studio:
             right, "编辑左侧内容，或打开自己的 Markdown、TXT、JSON 文件。", 10, anchor="w", height=2
         )
         self.status.pack(fill="x", pady=(0, 11))
-        self.sample()
+        if (self.home / "samples" / "annual.txt").is_file():
+            self.load_annual("annual_review")
+        else:
+            self.sample()
         window.after(120, self.poll)
 
     def load_library(self):
@@ -369,7 +373,12 @@ class Studio:
 
     def story_from_form(self):
         text = self.input.get("1.0", "end").strip()
-        if text.startswith(("{", "[")):
+        if text.splitlines()[:1] == [annual.HEADER]:
+            chooser, keys = self.context_boxes["occasion"]
+            story = annual.parse(
+                text, keys[chooser.current() - 1] if chooser.current() > 0 else None
+            )
+        elif text.startswith(("{", "[")):
             obj = json.loads(text)
             story = Story.model_validate(obj if isinstance(obj, dict) else {"pages": obj})
         else:
@@ -410,6 +419,13 @@ class Studio:
             self.advice = ideas
             self.example_pos = 0
             self.show()
+            if story.occasion in annual.MODES and self.input.get("1.0", "end").strip().splitlines()[
+                :1
+            ] == [annual.HEADER]:
+                self.details["text"] = (
+                    annual.MODES[story.occasion]
+                    + f"共 {len(slides)} 页。请在左侧用途栏切换年终总结与年初规划，两种用途共用当前底稿。"
+                )
         except (ValueError, OSError) as exc:
             messagebox.showerror("请检查大纲", str(exc)[:800])
 
@@ -419,6 +435,11 @@ class Studio:
 
     def samples_menu(self):
         menu = tk.Menu(self.window, tearoff=False, font=(FACE, 10))
+        src = self.home / "samples" / "annual.txt"
+        if src.is_file():
+            for key, label in annual.MODES.items():
+                menu.add_command(label=label, command=lambda mode=key: self.load_annual(mode))
+            menu.add_separator()
         menu.add_command(label="美术馆夜场", command=self.sample)
         menu.add_command(label="高校答辩", command=self.example_academic)
         for key, title in [
@@ -431,6 +452,13 @@ class Studio:
             if path.is_file():
                 menu.add_command(label=title, command=lambda src=path: self.load_case(src))
         menu.tk_popup(self.window.winfo_pointerx(), self.window.winfo_pointery())
+
+    def load_annual(self, mode):
+        path = self.home / "samples" / "annual.txt"
+        self.set_input(path.read_text(encoding="utf-8-sig"), path.parent)
+        box, keys = self.context_boxes["occasion"]
+        box.current(keys.index(mode) + 1)
+        self.plan()
 
     def load_case(self, path):
         self.set_input(path.read_text(encoding="utf-8-sig"), path.parent)
