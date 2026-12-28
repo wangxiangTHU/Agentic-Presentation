@@ -40,6 +40,16 @@ try {
     industry:"research",purpose:"defense",audience:"experts",relationship:"uncertainty"
   });
   assert.equal(guide.options[0].key,"journal");
+  const query = {tags:["并列"],content:{title:"Three priorities",items:
+    ["Scope","Time","Cost"].map(heading=>({heading,body:"Check this item."}))}};
+  const matches = await call("find_atomic_layouts",query);
+  assert.deepEqual(matches.candidates.map(c=>c.key),["cards"]);
+  const themes = await call("get_theme_tokens",{});
+  assert.equal(Object.keys(themes.themes).length,4);
+  const atom = await call("compose_atomic_slide",{...query,theme:themes.themes.tech,
+    slide_id:"pillars",purpose:"List three priorities"});
+  assert.equal(atom.layout,"cards");
+  assert.equal(atom.plan.content.h2,"Cost");
   const {workspace_id} = await call("create_presentation_workspace",{slide_count:1});
   const deck = {workspace_id};
   const page = {...deck,position:1};

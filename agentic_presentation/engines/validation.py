@@ -3,11 +3,13 @@
 import shutil
 import subprocess
 import sys
+from functools import lru_cache
 from itertools import combinations
 
 from agentic_presentation.schemas import CritiqueIR, CritiqueIssue, SlideIR
 
 
+@lru_cache(maxsize=128)
 def font_available(family: str) -> bool:
     if sys.platform == "win32":
         import winreg

@@ -4,6 +4,18 @@
 工具负责测量、提出有限调整、渲染、原生导出和复核。一个宿主即可完成全流程。
 服务端不需要模型密钥，也不调用模型 API。22 种预设版式仍可按需选用。
 
+## 先检索单页，再应用主题
+
+默认从一页的语义和内容出发。把主题和构图分开管理，不用上传整套 PPTX 或在提示中传入模板截图。
+[15 个独立版式与 4 套主题](docs/atomic-layouts.md)支持按标签及槽位检索，并直接输出可编辑画布。
+
+1. `find_atomic_layouts` 接收当前页的 content 和可选 tags。三栏卡片的三个标题各限 10 字，每栏正文限 40 字。超限会返回具体字段。
+2. `get_theme_tokens` 返回颜色、字体层级、间距与圆角。选择 tech、stage、consulting、magazine，或传入自定义令牌。
+3. `compose_atomic_slide` 按 layout 或匹配结果编译单页。给不同主题传同一份内容即可换肤。使用 16:9 工作区继续预检、保存、渲染和导出。
+
+完成下方环境安装后，执行 `python -m examples.atomic_gallery` 可批量验证 60 个组合。
+[单页样例](examples/atomic_examples.py)只用于验证，主题和组件代码都不依赖样例。原有自由画布和预设接口继续可用。
+
 ## 从行业、任务和审美开始
 
 在画第一张草图前调用 `design_library` 和 `recommend_design`。

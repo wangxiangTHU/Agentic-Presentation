@@ -30,7 +30,7 @@ div,img {{position:absolute;object-fit:contain;white-space:pre-wrap;overflow-wra
             mime = "image/png" if el.asset.lower().endswith(".png") else "image/jpeg"
             body.append(f'<img id="{key}" style="{box}" src="data:{mime};base64,{data}">')
         elif el.type == "rect":
-            body.append(f'<div id="{key}" style="{box};background:{el.fill}"></div>')
+            body.append(f'<div id="{key}" style="{box};background:{el.fill};border-radius:{el.radius}in"></div>')
         elif el.type == "text":
             if el.font_family:
                 box += f";font-family:'{el.font_family}'"

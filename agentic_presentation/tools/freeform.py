@@ -67,7 +67,8 @@ def compile_canvas(plan: PagePlan, spec: Task) -> SlideIR:
     width = 40 / 3 if spec.aspect == "16:9" else 10
     bars = [v for v in plan.content.values() if isinstance(v, BarValue)]
     peak = max((v.value for v in bars), default=0)
-    if bars and (not peak or len({v.label for v in bars}) != len(bars)):
+    keys = {(f.series, plan.content[f.id].label) for f in scene.layers if isinstance(f, BarFrame)}
+    if bars and (not peak or len(keys) != len(bars)):
         raise ValueError("Use distinct bar labels with at least one positive value")
     spans = [
         b.width - b.label_width - b.value_width for b in scene.layers if isinstance(b, BarFrame)
@@ -85,7 +86,15 @@ def compile_canvas(plan: PagePlan, spec: Task) -> SlideIR:
         }
         val = plan.title if f.id == "title" else plan.content.get(f.id)
         if isinstance(f, Surface):
-            elements.append(SlideElement(**box, type="rect", role="surface", fill=paint(t, f.fill)))
+            elements.append(
+                SlideElement(
+                    **box,
+                    type="rect",
+                    role="surface",
+                    fill=paint(t, f.fill),
+                    radius=min(f.radius, f.width / 2, f.height / 2),
+                )
+            )
         elif isinstance(f, PhotoFrame):
             elements.append(
                 SlideElement(
@@ -146,6 +155,7 @@ def compile_canvas(plan: PagePlan, spec: Task) -> SlideIR:
                         text=txt,
                         color=ink,
                         font_size=f.size,
+                        font_family=f.font_family,
                     )
                 )
             if val.value:

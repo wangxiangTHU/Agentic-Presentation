@@ -200,6 +200,7 @@ class PhotoFrame(Frame, ImagePlacement):
 
 
 class Surface(Frame):
+    radius: float = Field(0, ge=0, le=0.5)
     kind: Literal["rect"]
     fill: Paint
 
@@ -208,6 +209,8 @@ class BarFrame(Frame):
     """One editable horizontal bar. All bars on this canvas share one scale."""
 
     kind: Literal["bar"]
+    series: Identifier | None = None
+    font_family: Font | None = None
     fill: Paint = "accent"
     color: Paint = "foreground"
     size: PointSize = 18
@@ -334,6 +337,7 @@ class ElementType(StrEnum):
 
 
 class SlideElement(ImagePlacement):
+    radius: float = Field(0, ge=0, le=0.5)
     font_family: Font | None = None
     id: str
     type: ElementType

@@ -35,6 +35,8 @@ jobs:
         run: python -m examples.studio --root "$RUNNER_TEMP/canvas-demo"
       - name: Exercise visual analysis and editable waterfall charts
         run: python -m examples.design_atlas --root "$RUNNER_TEMP/design-atlas"
+      - name: Render each atomic component under all four themes
+        run: python -m examples.atomic_gallery --root "$RUNNER_TEMP/atomic-gallery"
       - name: Run JavaScript MCP client against the same scenario
         run: |
           npm install --prefix ./tests/mcp --no-audit --no-fund --ignore-scripts @modelcontextprotocol/sdk@1.32.3

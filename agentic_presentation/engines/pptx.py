@@ -89,7 +89,10 @@ def render_presentation(
                         ih,
                     )
             elif item.type == ElementType.RECT:
-                shape = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, x, y, w, h)
+                kind = MSO_SHAPE.ROUNDED_RECTANGLE if item.radius else MSO_SHAPE.RECTANGLE
+                shape = slide.shapes.add_shape(kind, x, y, w, h)
+                if item.radius:
+                    shape.adjustments[0] = min(0.5, item.radius / min(item.width, item.height))
                 if item.fill:
                     shape.fill.solid()
                     shape.fill.fore_color.rgb = _rgb(item.fill)
