@@ -1,4 +1,24 @@
-# Agentic Presentation
+# Agentic Presentation · AI 原生的演示文稿设计引擎
+
+让 AI 从经过复核的设计中选取可复用的做法，把内容和设计意图编译成可编辑的 PowerPoint，
+并在提交改动前检查实际画面。当前支持本地 MCP 和命令行。
+
+[架构与长期路线图](docs/architecture.md) · [改稿与案例复用](docs/revision-and-cases.md) · [运行一页周报](examples/weekly_revision.py)
+
+## 先试一次改数
+
+在装有 Python 3.11+、中文字体和 Chrome / Edge 的机器上，从仓库根目录执行
+
+```sh
+python -m pip install -e ".[mcp,render,pdf]"
+python -m examples.weekly_revision
+```
+
+示例把模拟周报中的华南订单从 60 单改成 100 单，超过华东的 80 单。比较输出中的
+`before` 和 `after`，深色标记应移到华南。示例会检查修改是否与重新生成一致，并输出
+可编辑草稿。没有 Office 回读或实际审查时，`complete` 保持为 false。
+
+## 设计方式
 
 用户自己的 AI 负责叙事和构图，可以逐页决定图层、留白、字号、图文比例与重点。
 工具负责测量、提出有限调整、渲染、原生导出和复核。一个宿主即可完成全流程。
