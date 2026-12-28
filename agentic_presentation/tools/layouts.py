@@ -3,6 +3,8 @@
 from pathlib import Path
 from typing import Literal
 
+from pydantic import Field
+
 from agentic_presentation.engines.html import html, measure_overflow
 from agentic_presentation.engines.validation import validate_slide
 from agentic_presentation.schemas import (
@@ -19,17 +21,19 @@ from agentic_presentation.schemas import (
 )
 
 from .composition import Canvas
-from .workspace import Aspect, Empty, Task
+from .themes import PRESETS, ThemeRequest, page_tokens
+from .workspace import Aspect, Task
 
 
 class Contract(StrictModel):
     role: Role
-    flow: Literal["hero", "rows", "columns", "split", "bars"]
+    flow: Literal["hero", "rows", "columns", "split", "bars", "photo", "pairs", "callout"]
     min_items: int
     max_items: int
     max_chars: int
     kinds: tuple[Kind, ...]
     media_slots: int = 0
+    image_counts: tuple[int, ...] = ()
     semantics: tuple[str, ...]
     guidance: str
 
@@ -45,6 +49,11 @@ def contract(role, flow, lo, hi, limit, meaning, guide, kinds=("text",)):
         guidance=guide,
         kinds=kinds,
         media_slots=int("image" in kinds),
+        image_counts=((1,) if role == "cover" else (1, 2, 3))
+        if flow == "photo"
+        else (1, 2)
+        if flow == "split"
+        else (),
     )
 
 
@@ -121,6 +130,64 @@ BARS = contract(
 )
 
 
+PHOTOS = {
+    role: contract(
+        role,
+        "photo",
+        1,
+        3 if role == "cover" else 6,
+        140,
+        "image " + " ".join(CATALOG[role].semantics),
+        "One photo and up to two text or metric slots."
+        if role == "cover"
+        else "Lead with one photo and up to two text or metric slots, or two/three images followed by one caption each. Use cover for photography.",
+        ("image", "text", "metric"),
+    )
+    for role in ("cover", "closing", "case", "comparison", "process", "statement", "conclusion")
+}
+PAIRS = {
+    role: contract(
+        role,
+        "pairs",
+        4,
+        6,
+        120,
+        " ".join(CATALOG[role].semantics),
+        "Alternate a numeric label or date and its explanation, two or three times.",
+        ("metric", "text"),
+    )
+    for role in ("comparison", "timeline", "roadmap", "process", "conclusion")
+}
+CALLOUT = contract(
+    "statement",
+    "callout",
+    1,
+    2,
+    140,
+    "quantity claim",
+    "Supply one short metric, optionally followed by an explanation.",
+    ("metric", "text"),
+)
+
+
+def smart_contract(plan: PagePlan) -> Contract:
+    kinds = [c.kind for c in plan.components]
+    role = plan.role
+    if "bar" in kinds and role == "chart":
+        return BARS
+    if (
+        "image" in kinds
+        and role in PHOTOS
+        and (role != "case" or len(kinds) > 2 or "metric" in kinds)
+    ):
+        return PHOTOS[role]
+    if role in PAIRS and len(kinds) in (4, 6) and kinds == ["metric", "text"] * (len(kinds) // 2):
+        return PAIRS[role]
+    if role == "statement" and kinds[:1] == ["metric"]:
+        return CALLOUT
+    return CATALOG[role]
+
+
 class Query(StrictModel):
     role: Role | None = None
     semantic: str | None = None
@@ -134,6 +201,8 @@ class Candidate(StrictModel):
     family: str
     score: int
     estimated_lines: dict[str, int]
+    # Portion of original pixels visible, or of the slot filled for contain.
+    image_fit: dict[str, float] = Field(default_factory=dict)
     max_items: int
     media_slots: int
 
@@ -164,30 +233,29 @@ def query_layouts(root: Path, request: Query) -> Layouts:
         ranking = rank_layouts(request.plan, spec)
     layouts = [
         c
-        for c in [*CATALOG.values(), BARS]
+        for c in [*CATALOG.values(), BARS, *PHOTOS.values(), *PAIRS.values(), CALLOUT]
         if (not role or c.role == role)
         and (not request.semantic or request.semantic in c.semantics)
     ]
     if request.plan:
-        flow = (
-            "bars"
-            if any(item.kind == "bar" for item in request.plan.components)
-            else CATALOG[role].flow
-        )
+        flow = smart_contract(request.plan).flow
         layouts = [c for c in layouts if c.flow == flow]
         if not layouts:
             raise ValueError("Semantic tag or component type conflicts with the plan")
     return Layouts(layouts=layouts, ranking=ranking)
 
 
-def get_design_system(root: Path, request: Empty) -> DesignIR:
-    """Get default typography, spacing in inches, grid, colors and density."""
-    return DesignIR(layout_preferences=list(CATALOG))
+def get_design_system(root: Path, request: ThemeRequest) -> DesignIR:
+    """Resolve editorial, harbor, press or signal into editable design tokens for workspace creation."""
+    return DesignIR(tokens=PRESETS[request.theme].model_copy(), layout_preferences=list(CATALOG))
 
 
 def check_contract(plan: PagePlan, spec: Task, *, smart: bool = False) -> Contract:
     has_bars = any(item.kind == "bar" for item in plan.components)
-    contract = BARS if plan.role == "chart" and has_bars else CATALOG[plan.role]
+    if smart:
+        contract = smart_contract(plan)
+    else:
+        contract = BARS if plan.role == "chart" and has_bars else CATALOG[plan.role]
     items = plan.components
     limit = 6 if smart and contract.flow in ("bars", "columns", "rows") else contract.max_items
     limit = min(limit, spec.design.max_components)
@@ -205,7 +273,8 @@ def check_contract(plan: PagePlan, spec: Task, *, smart: bool = False) -> Contra
     for index, item in enumerate(items):
         value = plan.content[item.bind]
         if item.kind not in contract.kinds or (item.kind == "image") != (
-            index < (media if smart and contract.flow == "split" else contract.media_slots)
+            index
+            < (media if smart and contract.flow in ("split", "photo") else contract.media_slots)
         ):
             raise ValueError(f"Invalid slot for {item.id}")
         if item.kind == "bar":
@@ -238,6 +307,22 @@ class Pattern(StrictModel):
 
 
 PATTERNS: dict[LayoutId, Pattern] = {
+    "photo-cover": Pattern(family="cover", lo=1, hi=2, media=1, preferred=("cover",), fit=99),
+    "photo-inset": Pattern(family="inset", lo=1, hi=3, media=1, preferred=("case",), fit=91),
+    "photo-left": Pattern(
+        family="portrait", lo=1, hi=3, media=1, preferred=("case", "process"), fit=95
+    ),
+    "photo-right": Pattern(
+        family="portrait", lo=1, hi=3, media=1, preferred=("statement", "comparison"), fit=95
+    ),
+    "panorama": Pattern(family="panorama", lo=1, hi=2, media=1, preferred=("closing",), fit=98),
+    "diptych": Pattern(family="gallery", lo=4, hi=4, media=2),
+    "triptych": Pattern(family="gallery", lo=6, hi=6, media=3),
+    "focus": Pattern(family="numeric", lo=1, hi=2),
+    "parallel": Pattern(family="comparison", lo=4, hi=6, preferred=("comparison", "conclusion")),
+    "schedule": Pattern(
+        family="timetable", lo=4, hi=6, preferred=("timeline", "roadmap", "process")
+    ),
     "display": Pattern(family="display", lo=0, hi=1, preferred=("cover", "closing")),
     "opening": Pattern(family="headline", lo=0, hi=1, preferred=("statement",)),
     "index": Pattern(family="list", lo=1, hi=6, preferred=("agenda", "risk", "architecture")),
@@ -259,6 +344,20 @@ PATTERNS: dict[LayoutId, Pattern] = {
 
 
 def choices(contract: Contract) -> tuple[LayoutId, ...]:
+    if contract.flow == "photo":
+        singles = ("photo-left", "photo-right", "panorama")
+        if contract.role == "cover":
+            return ("photo-cover", *singles)
+        if contract.role == "case":
+            return (*singles, "photo-inset", "diptych", "triptych")
+        return (*singles, "diptych", "triptych")
+    if contract.flow == "pairs":
+        if contract.role == "comparison":
+            # Keep previously saved comparison pins valid. Prefer keeping pairs together.
+            return ("parallel", "schedule", "index", "rail", "spread", "matrix")
+        return ("parallel", "schedule")
+    if contract.flow == "callout":
+        return ("focus",)
     if contract.flow == "hero":
         return (
             ("display", "opening", "rail")
@@ -266,7 +365,12 @@ def choices(contract: Contract) -> tuple[LayoutId, ...]:
             else ("display", "opening")
         )
     if contract.flow == "split":
-        return ("media-side", "media-top", "media-pair")
+        basic = ("media-side", "media-top", "media-pair")
+        return (
+            (*basic, "photo-left", "photo-right", "panorama", "photo-inset")
+            if contract.role == "case"
+            else basic
+        )
     if contract.flow == "bars":
         return ("bars-inline", "bars-stacked", "columns")
     return ("index", "rail", "spread", "matrix")
@@ -315,6 +419,8 @@ def project(
     score = rule.fit + (12 if plan.role in rule.preferred else 0) - 3 * wraps
     if key == "columns" and max(len(d.label) for d in plan.content.values()) > 7:
         score -= 8
+    if contract.flow == "pairs" and key not in ("parallel", "schedule"):
+        score -= 30
     if key == "spread" and count == 4:
         score -= 4
     if key == "rail" and plan.role == "conclusion":
@@ -329,7 +435,9 @@ def project(
     )
 
 
-def rank_layouts(plan: PagePlan, spec: Task, *, browser=None) -> Ranking:
+def rank_layouts(
+    plan: PagePlan, spec: Task, *, browser=None, ratios: dict[str, float] | None = None
+) -> Ranking:
     result = Ranking(
         slide_id=plan.slide_id,
         candidates=[],
@@ -344,6 +452,12 @@ def rank_layouts(plan: PagePlan, spec: Task, *, browser=None) -> Ranking:
     for key in choices(contract):
         try:
             slide, candidate = project(plan, spec, contract, key)
+            for el in slide.elements:
+                if el.type == "image" and ratios and el.asset in ratios:
+                    ratio = ratios[el.asset] * el.height / el.width
+                    quality = min(ratio, 1 / ratio)
+                    candidate.image_fit[el.id] = round(quality, 4)
+                    candidate.score -= round((1 - quality) * (42 if el.fit == "cover" else 20))
             if browser is not None:
                 overflow = measure_overflow(browser, html(slide, None))
                 if overflow:
@@ -422,7 +536,7 @@ def compile_page(plan: PagePlan, spec: Task) -> SlideIR:
         contract = check_contract(plan, spec, smart=True)
         return project(plan, spec, contract, plan.layout_id)[0]
     contract = check_contract(plan, spec)
-    t = spec.design.tokens
+    t = page_tokens(spec.design.tokens, plan.tone)
     width = 40 / 3 if spec.aspect == "16:9" else 10
     h = 7.5
     m, g = t.margin, t.gap
@@ -477,6 +591,9 @@ def compile_page(plan: PagePlan, spec: Task) -> SlideIR:
                 width=w,
                 height=box_h,
                 asset=value if is_image else None,
+                fit=item.fit,
+                focus_x=item.focus_x,
+                focus_y=item.focus_y,
                 text=None if is_image else value,
                 font_size=t.title_size if metric else t.body_size,
                 color=t.accent if metric else t.foreground,

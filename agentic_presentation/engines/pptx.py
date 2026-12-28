@@ -64,11 +64,23 @@ def render_presentation(
                     raise ValueError("Invalid picture reference")
                 media = assets / item.asset
                 with Image.open(media) as im:
-                    scale = min(w / im.width, h / im.height)
-                    iw, ih = round(scale * im.width), round(scale * im.height)
-                shape = slide.shapes.add_picture(
-                    str(media), x + (w - iw) // 2, y + (h - ih) // 2, iw, ih
-                )
+                    fit = max if item.fit == "cover" else min
+                    scale = fit(w / im.width, h / im.height)
+                    iw, ih = max(1, round(scale * im.width)), max(1, round(scale * im.height))
+                if item.fit == "cover":
+                    # Preserve the full source in the PPTX. Match CSS object-position.
+                    shape = slide.shapes.add_picture(str(media), x, y, w, h)
+                    dx, dy = 1 - w / iw, 1 - h / ih
+                    shape.crop_left, shape.crop_right = dx * item.focus_x, dx * (1 - item.focus_x)
+                    shape.crop_top, shape.crop_bottom = dy * item.focus_y, dy * (1 - item.focus_y)
+                else:
+                    shape = slide.shapes.add_picture(
+                        str(media),
+                        x + round((w - iw) * item.focus_x),
+                        y + round((h - ih) * item.focus_y),
+                        iw,
+                        ih,
+                    )
             elif item.type == ElementType.RECT:
                 shape = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, x, y, w, h)
                 if item.fill:
@@ -84,11 +96,11 @@ def render_presentation(
     target = Path(output)
     target.parent.mkdir(parents=True, exist_ok=True)
     prs.save(target)
-    verify_pptx(target, slides)
+    verify_pptx(target, slides, assets)
     return target
 
 
-def verify_pptx(path: Path, slides: list[SlideIR]) -> None:
+def verify_pptx(path: Path, slides: list[SlideIR], assets: Path | None = None) -> None:
     with zipfile.ZipFile(path) as archive:
         if archive.testzip() or sum(
             bool(re.fullmatch(r"ppt/slides/slide\d+\.xml", n)) for n in archive.namelist()
@@ -105,6 +117,14 @@ def verify_pptx(path: Path, slides: list[SlideIR]) -> None:
         for shape, el in zip(page.shapes, model.elements, strict=True):
             if shape.name != el.id:
                 raise ValueError("Unexpected element ID")
+            if el.type == "image" and assets:
+                if not el.asset or (assets / el.asset).resolve().parent != assets.resolve():
+                    raise ValueError("Invalid picture reference")
+                if (
+                    not hasattr(shape, "image")
+                    or shape.image.blob != (assets / el.asset).read_bytes()
+                ):
+                    raise ValueError(f"Picture source mismatch for {el.id}")
             if el.type == "text" and (
                 not shape.has_text_frame
                 or shape.text.replace("\v", "\n") != (el.text or "").replace("\v", "\n")

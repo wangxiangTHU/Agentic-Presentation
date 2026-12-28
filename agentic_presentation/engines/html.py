@@ -25,6 +25,7 @@ div,img {{position:absolute;object-fit:contain;white-space:pre-wrap;overflow-wra
             if assets is None:
                 # Text preflight only. Absolutely positioned media cannot reflow adjacent text.
                 continue
+            box += f";object-fit:{el.fit};object-position:{el.focus_x * 100}% {el.focus_y * 100}%"
             data = base64.b64encode((assets / el.asset).read_bytes()).decode("ascii")
             mime = "image/png" if el.asset.lower().endswith(".png") else "image/jpeg"
             body.append(f'<img id="{key}" style="{box}" src="data:{mime};base64,{data}">')

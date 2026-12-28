@@ -23,6 +23,32 @@ python -m examples.demo
 - `complete: false` 表示审查尚未完成。示例不生成虚假的审查记录。
   缺少 Office 时仍能生成草稿，但没有回读证据就不能通过交付检查。
 
+## 跑完整的图文样例
+
+```sh
+python -m examples.warehouse --theme harbor
+```
+
+这个 10 页的单仓试点提案自带 6 张 AI 生成的模拟场景图，数据仅用于演示。
+可以用 `--assets` 指向同名 JPG 素材目录，或将主题换成 `press`、`signal` 或 `editorial`。
+示例只给出内容、图片焦点和页面明暗，10 页均由工具分配版式。与上面的三页示例相同，
+导出后需要看过逐页对照图再记录审查。查看 [Dashi 主题源码和运行验证](docs/theme-audit.md)。
+
+1. 调用 `get_design_system`，例如传入 `{"theme":"harbor"}`。可直接编辑返回的
+   design.tokens，特别是本机已安装的中文字体。将 design 传入建工作区工具。
+   `tone="contrast"` 按页互换纸张色和文字色，另用反差强调色。
+2. 图文页先放 image 组件。默认 `fit="contain"` 保留完整图片。
+   `fit="cover"` 让照片铺满，`focus_x`、`focus_y` 在 0 到 1 之间控制裁切位置，
+   相当于 CSS 的 object-position。PowerPoint 保留原图和可修改的裁切参数。
+   case 可用一张图配指标和说明。process、case、comparison 等可放两张或三张图，
+   按相同顺序追加相同数量的 text 图注。图注是独立文本框。
+3. 调用 `allocate_deck_layouts` 前将素材放入工作区 assets。返回的候选
+   `image_fit` 按组件列出 cover 的保留面积比例或 contain 的填充比例。
+   图片比例来自实际文件，缺失或不可读会阻止整稿就绪。无工作区的
+   `query_layouts` 仅检查结构和几何。确定后把 selected 作为 layout_id 传给 put_slide。
+4. statement 的大数字使用 metric 加可选 text，comparison 或 timeline 可交替传
+   两到三组 metric、text。所有组件共用六项上限，标题单列。
+
 ## 用同样的输入比较排版
 
 ```sh

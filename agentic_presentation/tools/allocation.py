@@ -4,6 +4,7 @@ from contextlib import nullcontext
 from pathlib import Path
 from random import Random
 
+from PIL import Image
 from pydantic import Field
 
 from agentic_presentation.engines.html import browser_page
@@ -73,17 +74,29 @@ def allocate_deck_layouts(folder: Path, request: AllocationRequest) -> Allocatio
                 "Need Chromium to measure candidates. Set measure_text=false for estimates."
             )
         engine = browser_page(chrome, 40 / 3 if spec.aspect == "16:9" else 10, 7.5)
-    with engine as browser:
-        rankings = [rank_layouts(p, spec, browser=browser) for p in request.plans]
     pages = []
     rows = []
     blockers = []
-    for position, (plan, ranking) in enumerate(zip(request.plans, rankings, strict=True), 1):
+    ratios = {}
+    for position, plan in enumerate(request.plans, 1):
         for item in plan.components:
-            if item.kind == "image" and isinstance(plan.content.get(item.bind), str):
-                asset = safe_child(folder / "assets", plan.content[item.bind])
-                if not asset.is_file():
-                    blockers.append(f"{position}: missing asset for {item.id}")
+            name = plan.content.get(item.bind)
+            if item.kind != "image" or not isinstance(name, str) or name in ratios:
+                continue
+            asset = safe_child(folder / "assets", name)
+            if not asset.is_file():
+                blockers.append(f"{position}: missing asset for {item.id}")
+                continue
+            try:
+                with Image.open(asset, formats=("JPEG", "PNG")) as picture:
+                    ratio = picture.width / picture.height
+                    picture.verify()
+                ratios[name] = ratio
+            except (OSError, ValueError, SyntaxError, Image.DecompressionBombError):
+                blockers.append(f"{position}: unreadable image for {item.id}")
+    with engine as browser:
+        rankings = [rank_layouts(p, spec, browser=browser, ratios=ratios) for p in request.plans]
+    for position, (plan, ranking) in enumerate(zip(request.plans, rankings, strict=True), 1):
         page = Assignment(
             **ranking.model_dump(), position=position, pinned=plan.layout_id is not None
         )

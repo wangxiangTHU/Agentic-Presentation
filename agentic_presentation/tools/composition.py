@@ -5,6 +5,7 @@ from unicodedata import east_asian_width
 
 from agentic_presentation.schemas import BarValue, PagePlan, SlideElement, SlideIR
 
+from .themes import page_tokens
 from .workspace import Task
 
 
@@ -47,13 +48,18 @@ def clause_width(text: str, width: float, size: float) -> float:
                 target = min(width, max(total / 1.9 + 0.04, prefix + 0.35) * size / 72)
                 if line_count(text, target, size) == 2:
                     return target
+    # Avoid an isolated last character when two short CJK lines share a column.
+    if total * size / 72 < width * 1.45 and any(east_asian_width(ch) in ("F", "W") for ch in text):
+        target = min(width, (ceil(total * 0.60) + 0.5) * size / 72)
+        if line_count(text, target, size) == 2:
+            return target
     return width
 
 
 class Canvas:
     def __init__(self, plan: PagePlan, spec: Task):
         self.plan = plan
-        self.t = spec.design.tokens
+        self.t = page_tokens(spec.design.tokens, plan.tone)
         self.w = 40 / 3 if spec.aspect == "16:9" else 10
         self.h = 7.5
         self.m, self.g = self.t.margin, self.t.gap
@@ -99,7 +105,17 @@ class Canvas:
         if item.kind == "image":
             self.elements.append(
                 SlideElement(
-                    id=item.id, type="image", role="image", asset=value, x=x, y=y, width=w, height=h
+                    id=item.id,
+                    type="image",
+                    role="image",
+                    asset=value,
+                    fit=item.fit,
+                    focus_x=item.focus_x,
+                    focus_y=item.focus_y,
+                    x=x,
+                    y=y,
+                    width=w,
+                    height=h,
                 )
             )
         else:
@@ -367,9 +383,175 @@ class Canvas:
                     "left" if layout == "bars-inline" else "right",
                 )
 
+    def photo(self, layout):
+        t, m, g = self.t, self.m, self.g
+        photo, *copy = self.items
+        if layout == "panorama":
+            # Anchor the picture to the upper edge. Reserve the lower strip for captions.
+            size = t.title_size
+            th = text_height(size, line_count(self.plan.title, self.area, size))
+            bh = 0
+            if copy:
+                cs = t.title_size if copy[0].kind == "metric" else t.body_size
+                bh = text_height(cs, line_count(self.plan.content[copy[0].bind], self.area, cs)) + g
+            h = self.bottom - th - bh - m * 0.7
+            if h < self.h * 0.40:
+                raise ValueError("panorama: caption leaves too little room for the picture")
+            self.item(photo, 0, 0, self.w, h)
+            self.text("title", "title", self.plan.title, m, h + m * 0.7, self.area, th, size)
+            if copy:
+                self.item(copy[0], m, self.bottom - bh + g, self.area, bh - g)
+            return
+        cover = layout == "photo-cover"
+        pw = self.w * (t.photo_share - 0.04 if cover else t.photo_share)
+        if layout == "photo-inset":
+            pw = self.area * (t.photo_share + 0.07)
+            ph = min(self.h - 2 * m, pw / 1.5)
+            self.item(photo, m, (self.h - ph) / 2, pw, ph)
+            x = m + pw + 2 * g
+            w = self.w - x - m
+        else:
+            left = layout == "photo-left"
+            self.item(photo, 0 if left else self.w - pw, 0, pw, self.h)
+            x = m + pw if left else m
+            w = self.w - pw - 2 * m
+        size = t.title_size * (t.display_scale if cover else 1)
+        count = line_count(self.plan.title, w, size)
+        if count > 3:
+            raise ValueError("photo: title exceeds three lines")
+        th = text_height(size, count)
+        rows = []
+        for item in copy:
+            val = self.plan.content[item.bind]
+            metric = item.kind == "metric"
+            fs = t.title_size * 2.3 if metric else t.body_size
+            lines = line_count(val, w, fs)
+            if metric and lines > 1:
+                raise ValueError(f"{item.id}: use a short callout")
+            rows.append((item, val, fs, text_height(fs, lines)))
+        space = th + sum(row[-1] for row in rows) + g * len(rows)
+        if space > self.bottom - m:
+            raise ValueError("photo: combined text too tall for the side column")
+        y = (self.h - space) / 2
+        self.text("title", "title", self.plan.title, x, y, w, th, size)
+        y += th + g
+        for item, val, fs, h in rows:
+            if item.kind == "metric":
+                self.text(item.id, "metric", val, x, y, w, h, fs, t.accent)
+            else:
+                self.item(item, x, y, w, h)
+            y += h + g
+
+    def gallery(self, n):
+        top = self.heading()
+        t, g = self.t, self.g
+        gutter = g * 1.8
+        w = (self.area + gutter) / n - gutter
+        captions = self.items[n:]
+        if any(c.kind != "text" for c in captions):
+            raise ValueError("gallery: supply one text caption per picture")
+        lines = max(line_count(self.plan.content[c.bind], w, t.body_size) for c in captions)
+        bh = text_height(t.body_size, lines)
+        h = self.bottom - top - bh - g
+        if h < 2.1:
+            raise ValueError("gallery: captions too tall")
+        for i, (picture, caption) in enumerate(zip(self.items[:n], captions, strict=True)):
+            x = self.m + i * (w + gutter)
+            self.item(picture, x, top, w, h)
+            self.item(caption, x, top + h + g, w, bh)
+
+    def focus(self):
+        t = self.t
+        metric, *body = self.items
+        if metric.kind != "metric" or any(c.kind != "text" for c in body):
+            raise ValueError("focus: lead with a metric and optionally one explanation")
+        top = self.heading()
+        fs = t.title_size * 3.1
+        mh = text_height(fs)
+        y = top + (self.bottom - top - mh) * 0.30
+        self.text(
+            metric.id,
+            "metric",
+            self.plan.content[metric.bind],
+            self.m,
+            y,
+            self.area,
+            mh,
+            fs,
+            t.accent,
+        )
+        if body:
+            y += mh + self.g
+            self.item(body[0], self.m, y, self.area, self.bottom - y, scale=1.12)
+
+    def paired(self, schedule):
+        t, m, g = self.t, self.m, self.g
+        top = self.heading()
+        pairs = self.n // 2
+        if (
+            self.n % 2
+            or any(i.kind != "metric" for i in self.items[::2])
+            or any(i.kind != "text" for i in self.items[1::2])
+        ):
+            raise ValueError("alternate a short metric or date and its explanation")
+        for i, (label, body) in enumerate(zip(self.items[::2], self.items[1::2], strict=True)):
+            if schedule:
+                step = (self.bottom - top + g) / pairs
+                x, y = m, top + i * step
+                w = self.area * 0.265
+                height = step - g
+                size = min(26, t.title_size)
+                self.text(
+                    label.id,
+                    "metric",
+                    self.plan.content[label.bind],
+                    x,
+                    y,
+                    w,
+                    height,
+                    size,
+                    t.accent,
+                )
+                self.item(body, x + w + g, y + 0.05, self.area - w - g, height - 0.05)
+                if i:
+                    self.rect(
+                        f"rule.{i}", "rule", x, y - g * 0.95, self.area, t.line_pt / 144, t.muted
+                    )
+            else:
+                w = (self.area + g) / pairs - g
+                x = m + i * (w + g)
+                y = top + (self.bottom - top) * 0.24
+                size = t.title_size * (1.60 if pairs == 2 else 0.93)
+                widest = max(sum(map(em, self.plan.content[q.bind])) for q in self.items[::2])
+                size = min(size, w * 72 * 0.94 / widest)
+                if size < t.body_size * 1.25:
+                    raise ValueError("parallel: label too long for the column")
+                height = text_height(size)
+                self.text(
+                    label.id,
+                    "metric",
+                    self.plan.content[label.bind],
+                    x,
+                    y,
+                    w,
+                    height,
+                    size,
+                    t.accent,
+                )
+                y += height + g
+                self.item(body, x, y, w, self.bottom - y, scale=1.08)
+
     def project(self, layout):
         if layout in ("display", "opening"):
             self.opening(layout == "display")
+        elif layout.startswith("photo-") or layout == "panorama":
+            self.photo(layout)
+        elif layout in ("diptych", "triptych"):
+            self.gallery(2 if layout == "diptych" else 3)
+        elif layout == "focus":
+            self.focus()
+        elif layout in ("parallel", "schedule"):
+            self.paired(layout == "schedule")
         elif layout.startswith("media-"):
             self.media(layout)
         elif layout in ("columns", "bars-inline", "bars-stacked"):

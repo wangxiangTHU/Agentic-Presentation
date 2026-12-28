@@ -72,7 +72,15 @@ class BarValue(StrictModel):
     value: float = Field(ge=0, le=1e12, strict=True)
 
 
-class Component(StrictModel):
+class ImagePlacement(StrictModel):
+    """Relative position in the available padding (contain) or overflow (cover)."""
+
+    fit: Literal["contain", "cover"] = "contain"
+    focus_x: float = Field(0.5, ge=0, le=1)
+    focus_y: float = Field(0.5, ge=0, le=1)
+
+
+class Component(ImagePlacement):
     id: Identifier
     kind: Kind = "text"
     bind: Identifier
@@ -91,6 +99,16 @@ LayoutId = Literal[
     "media-side",
     "media-top",
     "media-pair",
+    "photo-cover",
+    "photo-inset",
+    "photo-left",
+    "photo-right",
+    "panorama",
+    "diptych",
+    "triptych",
+    "focus",
+    "parallel",
+    "schedule",
 ]
 
 
@@ -102,6 +120,7 @@ class PagePlan(StrictModel):
     purpose: Copy
     role: Role
     layout_id: LayoutId | None = None
+    tone: Literal["base", "contrast"] = "base"
     content: dict[Identifier, Copy | BarValue] = Field(default_factory=dict, max_length=6)
     components: list[Component] = Field(default_factory=list, max_length=6)
     source_claim_ids: list[Identifier] = Field(default_factory=list, max_length=30)
@@ -110,6 +129,9 @@ class PagePlan(StrictModel):
 
 class DesignTokens(StrictModel):
     theme_name: str = "editorial"
+    inverse_accent: Color = "#F6BD64"
+    photo_share: float = Field(0.50, ge=0.38, le=0.60)
+    display_scale: float = Field(1.45, ge=1.1, le=1.8)
     background: Color = "#F5F4EF"
     foreground: Color = "#172B3B"
     accent: Color = "#315A91"
@@ -146,7 +168,7 @@ class ElementType(StrEnum):
     IMAGE = "image"
 
 
-class SlideElement(StrictModel):
+class SlideElement(ImagePlacement):
     id: str
     type: ElementType
     x: float = Field(ge=0)

@@ -226,9 +226,32 @@ def test_role_and_geometry_coverage(aspect):
             slide = compile_page(PagePlan(**data, layout_id=choice.layout_id), spec)
             assert slide.plan.content == source.content
             assert all(f["id"] in {e.id for e in slide.elements} for f in fields)
-    assert visited == set(get_args(LayoutId)) - {
-        "columns",
-        "bars-inline",
-        "bars-stacked",
-        "media-pair",
-    }
+    for role, kinds in [
+        ("cover", ["image", "text"]),
+        ("case", ["image", "image"]),
+        ("case", ["image", "image", "text", "text"]),
+        ("process", ["image"] * 3 + ["text"] * 3),
+        ("statement", ["metric", "text"]),
+        ("timeline", ["metric", "text"] * 3),
+    ]:
+        fields = [{"id": f"x{n}", "bind": f"x{n}", "kind": k} for n, k in enumerate(kinds)]
+        source = PagePlan(
+            **(
+                plan()
+                | {
+                    "role": role,
+                    "components": fields,
+                    "content": {
+                        item["id"]: "a.png" if item["kind"] == "image" else "10" for item in fields
+                    },
+                }
+            )
+        )
+        result = rank_layouts(source, spec)
+        assert result.candidates, (role, result.rejected)
+        for candidate in result.candidates:
+            visited.add(candidate.layout_id)
+            slide = compile_page(source.model_copy(update={"layout_id": candidate.layout_id}), spec)
+            assert slide.plan.content == source.content
+    visited.update(c.layout_id for c in rank_layouts(PagePlan(**series()), spec).candidates)
+    assert visited == set(get_args(LayoutId))
