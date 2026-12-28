@@ -33,6 +33,8 @@ jobs:
         run: python -m examples.warehouse --root "$RUNNER_TEMP/warehouse-demo" --theme harbor
       - name: Render the host-authored canvas and compare with Office
         run: python -m examples.studio --root "$RUNNER_TEMP/canvas-demo"
+      - name: Exercise visual analysis and editable waterfall charts
+        run: python -m examples.design_atlas --root "$RUNNER_TEMP/design-atlas"
       - name: Run JavaScript MCP client against the same scenario
         run: |
           npm install --prefix ./tests/mcp --no-audit --no-fund --ignore-scripts @modelcontextprotocol/sdk@1.32.3

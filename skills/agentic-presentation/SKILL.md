@@ -5,7 +5,13 @@ description: Create and review editable slides with the local Agentic Presentati
 
 # Host workflow
 
-1. Call `get_capabilities` and `get_design_system`. Confirm browser and Office
+1. Call `get_capabilities`. Before drafting, consult `design_library` with an
+   optional keyword. Call `recommend_design` with industry, purpose, audience,
+   relationship and optional style, medium, image_count and evidence_complete.
+   Use the user's visual preferences first. Compare options, key_page, review
+   and figure_action with the real source. Treat examples as suggestions.
+   Pick the returned design or use `get_design_system` for a preset.
+   Confirm browser and Office
    availability before promising reviewed output. Decide audience, objective,
    page count and language. Choose a font installed on the render machine.
 2. Call `create_presentation_workspace` with slide_count, language, aspect
@@ -73,7 +79,17 @@ description: Create and review editable slides with the local Agentic Presentati
    full layer object instead of value with the same ID and kind. For template
    layout changes, clear the old pin before ranking, select a compatible
    layout_id, then send the revised plan and expected_revision to `put_slide`.
-7. Call `render_slide` and inspect the returned PNG. Check headline, labels,
+   For additive change data with integer units, use a bridge frame with
+   start, start_label, end_label, unit, steps (label, signed delta) and
+   expected_end in its bound content. Check units and overlap of causes.
+   See docs/design-direction.md for limits.
+
+7. Call `render_slide` and inspect the returned PNG. Use `analyze_render`
+   with workspace_id, position and current evidence_id for contrast checks.
+   Use opening_style only for an illustrated opening. With repair=true,
+   compare both images before accepting a proposed color change. Save the
+   returned plan via put_slide with expected_revision set to revision and
+   render again before review. Check headline, labels,
    contrast, clipping, source alignment and readability. An overflow requires
    an edit. Otherwise call `record_review` with position and a review object
    containing evidence_id from evidence_ids[0], verdict, summary and issues.
