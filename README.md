@@ -66,4 +66,4 @@ CI 安装 Chrome、LibreOffice 和中文字体，并运行中文示例。
 Python 和 JavaScript 的 MCP 用例检查同一份输入的协议行为。
 用例中的审查结果仅用于验证状态转换，不能证明任何模型的视觉质量。
 
-[实现边界](docs/implementation-boundaries.md) · [上游隔离验证](docs/reuse-checks.md)
+[实现边界](docs/implementation-boundaries.md) · [上游隔离验证](docs/reuse-checks.md) · [三个项目的源码与复现实验](docs/source-audit.md)
