@@ -63,8 +63,13 @@ Role = Literal[
     "conclusion",
     "closing",
 ]
-Kind = Literal["text", "metric", "image"]
+Kind = Literal["text", "metric", "image", "bar"]
 Copy = Annotated[str, Field(min_length=1, max_length=500, pattern=r"\S")]
+
+
+class BarValue(StrictModel):
+    label: str = Field(min_length=1, max_length=25, pattern=r"\S")
+    value: float = Field(ge=0, le=1e12, strict=True)
 
 
 class Component(StrictModel):
@@ -80,7 +85,7 @@ class PagePlan(StrictModel):
     title: Annotated[str, Field(min_length=1, max_length=85, pattern=r"\S")]
     purpose: Copy
     role: Role
-    content: dict[Identifier, Copy] = Field(default_factory=dict, max_length=6)
+    content: dict[Identifier, Copy | BarValue] = Field(default_factory=dict, max_length=6)
     components: list[Component] = Field(default_factory=list, max_length=6)
     source_claim_ids: list[Identifier] = Field(default_factory=list, max_length=30)
     evidence: list[Evidence] = Field(default_factory=list, max_length=30)

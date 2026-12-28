@@ -24,6 +24,8 @@ div,img {{position:absolute;object-fit:contain;white-space:pre-wrap;overflow-wra
             data = base64.b64encode((assets / el.asset).read_bytes()).decode("ascii")
             mime = "image/png" if el.asset.lower().endswith(".png") else "image/jpeg"
             body.append(f'<img id="{key}" style="{box}" src="data:{mime};base64,{data}">')
+        elif el.type == "rect":
+            body.append(f'<div id="{key}" style="{box};background:{el.fill}"></div>')
         elif el.type == "text":
             weight = 700 if el.role in ("title", "metric") else 400
             style = f"{box};font-size:{el.font_size}pt;font-weight:{weight};color:{el.color}"

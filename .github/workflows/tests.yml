@@ -22,11 +22,13 @@ jobs:
       - name: Prepare Office and browser renderers
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends libreoffice-impress fonts-dejavu-core
+          sudo apt-get install -y --no-install-recommends libreoffice-impress fonts-dejavu-core fonts-noto-cjk
           command -v google-chrome || python -m playwright install chromium
           python -m agentic_presentation call get_capabilities '{}'
           python -c "from agentic_presentation.tools.workspace import browser_path, office_backend; assert browser_path() and office_backend()"
       - run: python -m pytest -ra
+      - name: Smoke test the Chinese demo
+        run: python -m examples.demo --root "$RUNNER_TEMP/presentation-demo"
       - name: Run JavaScript MCP client against the same scenario
         run: |
           npm install --prefix ./tests/mcp --no-audit --no-fund --ignore-scripts @modelcontextprotocol/sdk@1.32.3

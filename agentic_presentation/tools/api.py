@@ -104,7 +104,7 @@ def invoke(root: Path, name: str, args: dict) -> Result:
     except ValidationError as exc:
         code = "invalid_input"
         msg = " | ".join(f"{'.'.join(map(str, e['loc']))}: {e['msg']}" for e in exc.errors()[:5])
-    except (ValueError, FileNotFoundError, ImportError, TimeoutError) as exc:
+    except (ValueError, TypeError, FileNotFoundError, ImportError, TimeoutError) as exc:
         code = type(exc).__name__
         msg = str(exc)[:500]
     except Exception as exc:  # noqa: BLE001 - transport boundary for optional backends

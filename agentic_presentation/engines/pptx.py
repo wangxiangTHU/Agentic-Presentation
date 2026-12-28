@@ -70,6 +70,7 @@ def render_presentation(
                     shape.fill.solid()
                     shape.fill.fore_color.rgb = _rgb(item.fill)
                 shape.line.fill.background()
+                shape.shadow.inherit = False
             else:
                 shape = slide.shapes.add_connector(MSO_CONNECTOR.STRAIGHT, x, y, x + w, y + h)
                 shape.line.width = Pt(model.tokens.line_pt)

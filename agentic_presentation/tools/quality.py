@@ -6,7 +6,14 @@ from typing import Literal
 from pydantic import Field
 
 from agentic_presentation.engines.pptx import verify_pptx
-from agentic_presentation.schemas import Copy, CritiqueIssue, Identifier, PagePlan, StrictModel
+from agentic_presentation.schemas import (
+    BarValue,
+    Copy,
+    CritiqueIssue,
+    Identifier,
+    PagePlan,
+    StrictModel,
+)
 
 from .pages import Inspection, Page, Put, file_hash, inspect, page_file, put_slide
 from .rendering import Build, preview, qa
@@ -16,7 +23,7 @@ from .workspace import Workspace, safe_child, save, task
 class Patch(Page):
     expected_revision: str
     element_id: Identifier
-    value: Copy
+    value: Copy | BarValue
 
 
 def apply_slide_patch(folder: Path, request: Patch) -> Inspection:
