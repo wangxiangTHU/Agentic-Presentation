@@ -35,6 +35,13 @@ def distinct(data):
     return all(b - a >= sum(items) * 0.05 for a, b in itertools.pairwise(items))
 
 
+def evidence_pair(c):
+    return any(
+        re.search("尚未|未验证|局限|限制|不能说明|未知|不确定性|待验证|未证实", x.heading)
+        for x in c.items or []
+    )
+
+
 def describe(key, c, tags, ratio):
     gates = set()
     words = []
@@ -63,8 +70,9 @@ def describe(key, c, tags, ratio):
             gates.add("wide")
             words.append("横图")
     if key == "compare":
-        conditional = (
-            re.search(r"如何|怎么办|怎样|是否|条件|[?？]|何时|怎么", c.title) or "条件" in tags
+        conditional = not evidence_pair(c) and (
+            re.search(r"如何|怎么办|怎样|是否|何时|怎么|选择|选哪|该选|哪条|何种方案", c.title)
+            or "条件" in tags
         )
         gates.add("question" if conditional else "equal")
         words.append("条件" if conditional else "对比")

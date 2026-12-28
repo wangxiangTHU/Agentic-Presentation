@@ -4,10 +4,12 @@ import base64
 import json
 from pathlib import Path
 
-from .tools import decisions
+from .tools import decisions, sectors
 from .tools.artboard import MODES, PROFILES, note
 from .tools.pages import file_hash
 from .tools.workspace import safe_child
+
+EVIDENCE = {"evidence-" + k: v for k, v in sectors.LABELS.items()}
 
 
 def _snapshot(folder, book):
@@ -15,14 +17,25 @@ def _snapshot(folder, book):
     return book["pages"], {n: file_hash(safe_child(folder / "assets", n)) for n in photos}
 
 
-def _collect(paths):
+def _collect(paths, *, cases=None):
     payload = []
     original = None
-    for mode, label in PROFILES.items():
+    snapshots = []
+    for mode, label in (PROFILES if cases is None else cases).items():
         folder = Path(paths[mode]).parent
         book = json.loads((folder / "input.json").read_text(encoding="utf8"))
         snapshot = _snapshot(folder, book)
-        if original is not None and snapshot != original:
+        if cases is not None:
+            snapshots.append(
+                (
+                    snapshot,
+                    book.get("direction"),
+                    book.get("style"),
+                    book.get("theme"),
+                    book.get("accent"),
+                )
+            )
+        elif original is not None and snapshot != original:
             raise ValueError("大纲或配图不同，无法逐页对比")
         original = snapshot
         build = json.loads((folder / "qa/build.json").read_text(encoding="utf8"))
@@ -44,7 +57,7 @@ def _collect(paths):
             diag = t["diagnostics"]
             source = "ECharts" if (t.get("source") or "").startswith("apache/") else ""
             info = []
-            if p["selected"] in decisions.LABELS:
+            if p["selected"] in decisions.LABELS or p["selected"] in EVIDENCE:
                 info.append(t["source"])
             if source:
                 info.append(source)
@@ -68,11 +81,19 @@ def _collect(paths):
                     },
                     "img": "data:image/png;base64,"
                     + base64.b64encode(image.read_bytes()).decode("ascii"),
-                    "label": decisions.LABELS.get(
+                    "label": EVIDENCE.get(p["selected"])
+                    or {
+                        "table-ink": "单行高亮",
+                        "standard": "常规版式",
+                        "matrix-lines": "四象限",
+                    }.get(p["selected"])
+                    or decisions.LABELS.get(
                         p["selected"], MODES.get(p["selected"], p["selected"]).split(" · ")[-1]
                     ),
                     "evidence": " · ".join(info),
-                    "reason": decisions.rule_for(p["selected"])["reason"]
+                    "reason": sectors.RULES[p["selected"].split("-")[1]][2]
+                    if p["selected"] in EVIDENCE
+                    else decisions.rule_for(p["selected"])["reason"]
                     if p["selected"] in decisions.LABELS
                     else note(p["selected"])
                     if p["selected"] in MODES
@@ -91,7 +112,7 @@ def _collect(paths):
                 "pages": slides,
             }
         )
-    return payload, original
+    return payload, snapshots if cases is not None else original
 
 
 def build_review(paths, target):
@@ -111,12 +132,14 @@ def _write_review(payload, template, target):
     return target
 
 
-def build_difference(before, after, target):
-    """Compare two verified three-version runs, refusing incompatible evidence."""
+def build_difference(before, after, target, *, cases=None):
+    """Compare verified batches. In case mode check input equality within each pair."""
+    if cases is not None and (not cases or set(before) != set(cases) or set(after) != set(cases)):
+        raise ValueError("场景清单和导出文件必须一一对应")
     import hashlib
 
-    prev, old_input = _collect(before)
-    current, new_input = _collect(after)
+    prev, old_input = _collect(before, cases=cases)
+    current, new_input = _collect(after, cases=cases)
     if old_input != new_input:
         raise ValueError("前后两次的大纲或原图不一致")
     images = {}
@@ -162,7 +185,8 @@ def build_difference(before, after, target):
     payload = {
         "images": images,
         "styles": styles,
-        "title": styles[0]["pages"][0]["title"],
+        "title": "跨场景正文排版" if cases is not None else styles[0]["pages"][0]["title"],
+        "cases": cases is not None,
         "count": 2 * sum(len(s["pages"]) for s in styles),
     }
     return _write_review(payload, "difference.html", target)

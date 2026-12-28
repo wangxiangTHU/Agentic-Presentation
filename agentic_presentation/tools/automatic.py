@@ -25,7 +25,7 @@ from agentic_presentation.schemas import (
     Subject,
 )
 
-from . import academy, artboard, body, open_design, studio_lab
+from . import academy, artboard, body, open_design, sectors, studio_lab
 from . import decisions as library
 from . import design_grammar as grammar
 from .atomic import Compose, compose_atomic_slide
@@ -55,7 +55,7 @@ class RawPage(StrictModel):
 Choice = ThemeKey | Literal["auto", "ink", "paper", "vermilion", "cobalt"] | ThemeTokens
 
 
-class Story(StrictModel):
+class Story(sectors.Context):
     pages: list[RawPage] = Field(min_length=1, max_length=50)
     theme: Choice = "auto"
     style: Identifier | None = None
@@ -606,8 +606,10 @@ def compose_deck(folder: Path, request: AutoRequest) -> AutoResult:
             decisions.append(decision)
             ranked = dict(library.retrieve(key, row.content, row.tags, ratio, request.direction))
             extra = [n for n in decision.alternatives if n not in ranked]
+            evidence_options = sectors.advise(decision, key, row.content, request, ratio)
             names = (
                 ([style["id"]] if style else [])
+                + list(evidence_options)
                 + list(ranked)
                 + extra
                 + decision.candidates
@@ -632,6 +634,10 @@ def compose_deck(folder: Path, request: AutoRequest) -> AutoResult:
                     if style and name == style["id"]:
                         prepared = academy.build(style, sources, i, theme)
                         record.reasons.append(style["label"] + " · " + style["id"])
+                    elif name in evidence_options:
+                        prepared = sectors.build(
+                            key, row, name, theme, lab, record, i, len(sources), ratio
+                        )
                     elif name in ranked:
                         record.diagnostics["bm25"] = ranked[name]
                         prepared = body.build(key, row, name, theme, lab, record, i, len(sources))
@@ -672,6 +678,8 @@ def compose_deck(folder: Path, request: AutoRequest) -> AutoResult:
                             record.preference -= 10
                     if request.direction in artboard.PROFILES and name in artboard.MODES:
                         record.preference = 19 if name == extra[0] else 8
+                    if name in evidence_options:
+                        record.preference = sectors.preference(name, request, record)
                     if name in ranked:
                         record.preference = body.preference(name, ranked, record, request.direction)
                     if request.direction == "editorial" and name in (

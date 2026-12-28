@@ -76,6 +76,38 @@ def test_review_checks_assets_office_and_escaping(tmp_path):
         encoding="utf8"
     )
     assert verified.count("</script>") == 1 and verified.count("data:image/png;base64,") == 1
+    # Separate case groups may differ from one another. Within a case a change of
+    # audience context is allowed, a changed palette, outline or photo is not.
+    import shutil
+
+    after = {}
+    labels = {"briefing": "工程交付", "journal": "品牌发布"}
+    before = {k: paths[k] for k in labels}
+    for key in labels:
+        src = paths[key].parent
+        inp = src / "input.json"
+        book = json.loads(inp.read_text())
+        book["pages"][0]["content"]["title"] = key
+        inp.write_text(json.dumps(book))
+        dest = tmp_path / ("new-" + key)
+        shutil.copytree(src, dest)
+        after[key] = dest / "answer.pptx"
+        (dest / "input.json").write_text(
+            json.dumps(dict(book, industry="software", occasion="review"))
+        )
+    case_target = tmp_path / "cases.html"
+    comparison.build_difference(before, after, case_target, cases=labels)
+    assert "只看变化" in case_target.read_text(encoding="utf8")
+    with pytest.raises(ValueError, match="场景"):
+        comparison.build_difference(before, {}, case_target, cases=labels)
+    for change in ({"accent": "#000000"}, {"direction": "journal"}, {"pages": []}):
+        (dest / "input.json").write_text(json.dumps(dict(book, **change)))
+        with pytest.raises(ValueError, match="大纲"):
+            comparison.build_difference(before, after, case_target, cases=labels)
+    for key in labels:
+        (paths[key].parent / "input.json").write_text(
+            json.dumps({"pages": [{"content": {"image": "p.png", "title": title}}]})
+        )
     (tmp_path / "journal/assets/p.png").write_bytes(b"two")
     with pytest.raises(ValueError, match="配图"):
         comparison.build_review(paths, target)

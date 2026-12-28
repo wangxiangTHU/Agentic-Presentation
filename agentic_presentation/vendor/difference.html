@@ -27,19 +27,24 @@ dialog::backdrop{background:#11232ac9}dialog img{cursor:zoom-out;object-fit:cont
 <dialog id="zoom"><img id="big" alt="放大查看"><div class="bar"><span id="description"></span><div class="choice"><button id="toggle">切换前后</button><button id="close">关闭</button></div></div></dialog>
 <script>
 const data=__PAYLOAD__,$=id=>document.getElementById(id),create=(name,s,cls)=>{let e=document.createElement(name);if(s)e.textContent=s;if(cls)e.className=cls;return e}
-let style=0,which=-1,index=0,side=1
+let style=0,which=data.cases?-3:-1,index=0,side=1
 const row=()=>data.styles[style].pages[index],num=i=>String(i+1).padStart(2,"0")
 const preview=(i,j)=>{index=i;side=j;const p=row();$('big').src=data.images[p.keys[side]]
 $('description').textContent=data.styles[style].name+'　/　第 '+(i+1)+' 页　/　'+(side?'优化后':'优化前')+'　'+p.labels[side]
 if(!$('zoom').open)$('zoom').showModal()}
 function render(){
  const deck=data.styles[style]
+ const selector=$('jump')
+ selector.options.length=data.cases?3:2
+ if(which===-3&&!deck.pages.some(p=>p.changed))which=-1
+ deck.pages.forEach((p,i)=>selector.add(new Option(num(i)+'　'+p.title,i)))
+ if(which>=deck.pages.length)which=-1
  $('pages').replaceChildren()
  Array.from($('styles').children).forEach((b,k)=>b.className=k===style?'active':'')
  $('jump').value=String(which)
  $('full').className=which===-2?'active':''
  deck.pages.forEach((p,i)=>{
-  if((which>=0&&i!==which)||(which===-1&&p.structural))return
+  if((which>=0&&i!==which)||(which===-1&&p.structural)||(which===-3&&!p.changed))return
   const section=create('section'),line=create('div','','row')
   section.append(create('h2',num(i)+'　'+p.title),line)
   for(const j of [0,1]){
@@ -57,10 +62,11 @@ function render(){
 }
 $('name').textContent=data.title+'　·　优化前后'
 $('count').textContent=data.count+' 页 PowerPoint 实际回读'
-$('metadata').textContent='同一份大纲与原图，每组固定主题、字体和主色。'
-data.styles.forEach((d,i)=>{let b=create('button',d.name);b.onclick=()=>{style=i;render()};$('styles').append(b)})
+$('metadata').textContent=data.cases?'各组沿用相同文案、数据、原图和配色。新版额外指定行业与用途。样例为模拟内容。':'同一份大纲与原图，每组固定主题、字体和主色。'
+data.styles.forEach((d,i)=>{let b=create('button',d.name+(data.cases?'　'+d.pages.filter(p=>p.changed).length+' 页变化':''));b.onclick=()=>{style=i;if(data.cases&&which>=0)which=-3;render()};$('styles').append(b)})
 $('jump').add(new Option('只看正文',-1));$('jump').add(new Option('完整顺序',-2))
-data.styles[0].pages.forEach((p,i)=>$('jump').add(new Option(num(i)+'　'+p.title,i)))
+
+if(data.cases)$('jump').add(new Option('只看变化',-3))
 $('jump').onchange=()=>{which=Number($('jump').value);render()}
 $('full').onclick=()=>{which=-2;render()}
 $('toggle').onclick=()=>preview(index,1-side)

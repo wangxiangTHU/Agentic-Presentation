@@ -16,9 +16,11 @@ from PIL import Image, ImageTk
 from .auto import compare, generate, switch
 from .outline import parse_outline
 from .references import catalog, ingest
+from .tools import sectors
 from .tools.artboard import PROFILES
 from .tools.automatic import Story, inputs
 from .tools.design_grammar import guide
+from .tools.guidebook import INDUSTRIES, PURPOSES
 from .tools.open_design import DIRECTIONS, LABELS, describe
 from .tools.workspace import safe_child
 
@@ -40,6 +42,7 @@ THEMES = {
     "商务": "consulting",
 }
 MODES = {
+    **{"evidence-" + key: value for key, value in sectors.LABELS.items()},
     **LABELS,
     "panorama": "全景横图",
     "facing": "左右对开",
@@ -146,7 +149,7 @@ class Studio:
         for name, fn in [
             ("打开大纲", self.open),
             ("图片目录", self.directory),
-            ("示例", self.sample),
+            ("示例 ▾", self.samples_menu),
             ("写法", self.help),
         ]:
             b = self.button(tools, name, fn)
@@ -181,6 +184,25 @@ class Studio:
             b = self.button(header, name, fn)
             b.pack(side="right", padx=(0, 8))
             self.editable.append(b)
+        fields = tk.Frame(left, bg=PAPER)
+        fields.pack(fill="x", pady=(0, 7))
+        self.label(fields, "场景  ", 10, True).pack(side="left")
+        self.context_boxes = {}
+        for field, options, label in [
+            ("industry", INDUSTRIES, "行业"),
+            ("occasion", PURPOSES, "用途"),
+        ]:
+            box = ttk.Combobox(
+                fields,
+                values=["沿用" + label, *[v.name for v in options.values()]],
+                state="readonly",
+                width=12,
+                font=(FACE, 10),
+            )
+            box.current(0)
+            box.pack(side="left", fill="x", expand=True, ipady=4, padx=(0, 3))
+            box.bind("<<ComboboxSelected>>", lambda event: self.plan())
+            self.context_boxes[field] = (box, list(options))
         self.folder = self.label(left, "", 9, fg=SUB, anchor="w")
         self.folder.pack(fill="x", pady=(0, 8))
         self.input = ScrolledText(
@@ -362,6 +384,9 @@ class Studio:
             story.theme = "ink"
         if self.direction.current() != 0:
             story.direction = DIRECTIONS[self.direction.get()]
+        for field, (box, keys) in self.context_boxes.items():
+            if box.current() > 0:
+                setattr(story, field, keys[box.current() - 1])
         if self.accent:
             story.accent = self.accent
         return story
@@ -380,6 +405,7 @@ class Studio:
                         ratio = pic.width / pic.height
                 advice = guide(key, row.content, row.tags, ratio)
                 describe(advice, key, row.content, row.tags, ratio, story.direction)
+                sectors.advise(advice, key, row.content, story, ratio)
                 ideas.append((row.content.title, advice))
             self.advice = ideas
             self.example_pos = 0
@@ -391,6 +417,25 @@ class Studio:
         example = self.home / "samples" / "open-night.md"
         return example if example.exists() else self.home / "samples" / "night.md"
 
+    def samples_menu(self):
+        menu = tk.Menu(self.window, tearoff=False, font=(FACE, 10))
+        menu.add_command(label="美术馆夜场", command=self.sample)
+        menu.add_command(label="高校答辩", command=self.example_academic)
+        for key, title in [
+            ("business", "渠道经营复盘"),
+            ("research", "实验答辩"),
+            ("delivery", "工程交付验收"),
+            ("brand", "新品摄影提案"),
+        ]:
+            path = self.home / "samples" / (key + ".json")
+            if path.is_file():
+                menu.add_command(label=title, command=lambda src=path: self.load_case(src))
+        menu.tk_popup(self.window.winfo_pointerx(), self.window.winfo_pointery())
+
+    def load_case(self, path):
+        self.set_input(path.read_text(encoding="utf-8-sig"), path.parent)
+        self.plan()
+
     def sample(self):
         src = self.example_path()
         self.set_input(
@@ -401,6 +446,8 @@ class Studio:
             self.plan()
 
     def set_input(self, text, assets):
+        for box, _ in self.context_boxes.values():
+            box.current(0)
         self.advice = []
         self.input.delete("1.0", "end")
         self.input.insert("1.0", text)
@@ -571,6 +618,7 @@ class Studio:
             self.select,
             self.styles,
             self.direction,
+            *(box for box, _ in self.context_boxes.values()),
         ]:
             b["state"] = "disabled"
 
@@ -609,6 +657,8 @@ class Studio:
             self.select["state"] = "readonly"
             self.styles["state"] = "readonly"
             self.direction["state"] = "readonly"
+            for box, _ in self.context_boxes.values():
+                box["state"] = "readonly"
             if state == "error":
                 value, self.path = value
                 if self.versions:
@@ -687,7 +737,7 @@ class Studio:
                     y + 30,
                     anchor="nw",
                     text=(
-                        LABELS[next(iter(idea.alternatives))]
+                        MODES[next(iter(idea.alternatives))]
                         + "  ·  "
                         + next(iter(idea.alternatives.values()))
                         if idea.alternatives
