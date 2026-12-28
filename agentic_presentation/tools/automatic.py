@@ -13,6 +13,7 @@ from agentic_presentation.engines.html import browser_page, html, image_url, mea
 from agentic_presentation.engines.validation import font_available
 from agentic_presentation.references import lookup
 from agentic_presentation.schemas import (
+    Color,
     Copy,
     Evidence,
     Identifier,
@@ -23,6 +24,7 @@ from agentic_presentation.schemas import (
 )
 
 from . import academy
+from . import design_grammar as grammar
 from .atomic import Compose, compose_atomic_slide
 from .atomic_catalog import LAYOUTS, AtomicContent, Lookup, find_atomic_layouts
 from .atomic_themes import ThemeKey, ThemeTokens, palettes
@@ -47,13 +49,14 @@ class RawPage(StrictModel):
     source_claim_ids: list[Identifier] = Field(default_factory=list, max_length=30)
 
 
-Choice = ThemeKey | Literal["auto", "paper", "vermilion", "cobalt"] | ThemeTokens
+Choice = ThemeKey | Literal["auto", "ink", "paper", "vermilion", "cobalt"] | ThemeTokens
 
 
 class Story(StrictModel):
     pages: list[RawPage] = Field(min_length=1, max_length=50)
     theme: Choice = "auto"
     style: Identifier | None = None
+    accent: Color | None = None
 
 
 class AutoRequest(Story, Workspace):
@@ -73,10 +76,12 @@ class Trial(StrictModel):
     family: str = ""
     group: str = ""
     layout: str = ""
+    metrics: dict[str, float] = Field(default_factory=dict)
     signature: tuple[int, ...] = Field(default=(), exclude=True)
 
 
 class PageChoice(StrictModel):
+    advice: grammar.Advice | None = None
     layout: str
     selected: str
     trials: list[Trial]
@@ -153,18 +158,46 @@ def photo_theme(folder, pages):
 
 
 def theme_for(folder, request):
+    # References are intentionally absent. Only the user's inputs can set appearance.
     if isinstance(request.theme, ThemeTokens):
-        return request.theme
-    if request.theme == "auto":
-        if request.style:
-            return academy.palette(lookup(request.style))
-        return photo_theme(folder, request.pages)
-    if request.theme in palettes():
-        return palettes()[request.theme]
-    return get_art_directions(folder, Empty()).palettes[request.theme]
+        t = request.theme.model_copy()
+    elif request.theme == "ink":
+        t = palettes()["consulting"].model_copy(
+            update={
+                "accent": "#29353C",
+                "foreground": "#171F24",
+                "background": "#FCFCFA",
+                "on_accent": "#FFFFFF",
+                "secondary": "#48535A",
+                "surface": "#EEF0EF",
+                "neutral_bar": "#9AA5A8",
+                "display_pt": 51,
+                "body_pt": 19,
+                "heading_pt": 32,
+                "margin": 0.77,
+                "gap": 0.28,
+            }
+        )
+    elif request.theme == "auto":
+        t = photo_theme(folder, request.pages)
+    elif request.theme in palettes():
+        t = palettes()[request.theme]
+    else:
+        t = get_art_directions(folder, Empty()).palettes[request.theme].model_copy()
+    if request.accent:
+        color = request.accent.upper()
+        t.accent = (
+            color
+            if contrast(color, t.background) >= 4.8
+            else academy.ink_color(color, t.background)
+        )
+        t.on_accent = max(["#FFFFFF", "#080A0C"], key=lambda ink: contrast(t.accent, ink))
+        t.neutral_bar = mix(t.accent, t.background, 0.56)
+        t.surface = mix(t.accent, t.background, 0.925)
+    return t
 
 
-def inputs(folder, pages):
+def inputs(folder, pages, *, asset_root=None):
     selected = []
     for i, row in enumerate(pages, 1):
         hit = find_atomic_layouts(folder, Lookup(content=row.content, tags=row.tags, limit=15))
@@ -208,7 +241,9 @@ def inputs(folder, pages):
         if (row.placement or row.subject) and not row.content.image:
             raise ValueError(f"Page {i}: missing image slot")
         if row.content.image:
-            path = safe_child(folder / "assets", row.content.image)
+            path = safe_child(
+                asset_root if asset_root is not None else folder / "assets", row.content.image
+            )
             if not path.is_file():
                 raise ValueError(f"Page {i}: missing {path.name}")
         selected.append(
@@ -333,7 +368,8 @@ def assess(slide, browser, trial, photo):
         if any(e.role == "bar" or e.id.startswith("tick") for e in slide.elements)
         else "type"
     )
-    score = 55 + min(hierarchy, 4) * 3 + min(5, trial.contrast_min) * 1.3
+    score = 55 + min(hierarchy, 3) * 3 + min(5, trial.contrast_min) * 1.3
+    score -= grammar.reading_order(browser, slide, trial)
     trial.reasons.append(
         f"字号层级 {hierarchy:.1f} 倍，文字最低局部对比度 {trial.contrast_min:.1f}"
     )
@@ -349,8 +385,8 @@ def assess(slide, browser, trial, photo):
         score -= 6 * len(orphans)
         trial.reasons.append("短尾行 " + ", ".join(orphans))
     if photos:
-        target = 0.98 if slide.role in ("cover", "closing") else 0.58
-        score += 13 - abs(target - fraction) * 25
+        # Reserve enough space for the picture without rewarding full-bleed by default.
+        score += 11 - max(0, 0.43 - fraction) * 20
         trial.reasons.append(f"图片占版面 {fraction:.0%}")
         if fraction > 0.95:
             # Penalize text on visually busy regions, even when it passes contrast.
@@ -377,11 +413,13 @@ def assess(slide, browser, trial, photo):
             score -= min(8, rough / 5)
             trial.reasons.append(f"标题下方明暗变化 {rough:.1f}")
     if trial.variant == "pair":
-        score += 10
+        score += 4
         trial.reasons.append("同单位双指标并列，其他单位降低字号")
     if trial.variant == "tally":
-        score += 7
+        score += 3
         trial.reasons.append("等量刻度可精确表示全部数值")
+    if trial.variant == "tally" and trial.layout == "chart" and len(texts) > 9:
+        score -= 2
     if trial.variant == "reverse":
         # Default to a stable reading surface for information-heavy pages.
         if trial.layout in ("quote", "focus"):
@@ -424,6 +462,22 @@ def evaluate_trial(
 
 def repeat_cost(a, b):
     same_tone = abs(a.brightness - b.brightness) < 0.17
+    if a.layout == "divider" or b.layout == "divider":
+        return 0 if not same_tone else 1
+    if a.metrics and b.metrics and a.group != "structure" and b.group != "structure":
+        # Reward consistent heading rails for bodies even when the information changes.
+        shifted = abs(a.metrics["title_left"] - b.metrics["title_left"]) > 0.22
+        vertical = abs(a.metrics["title_top"] - b.metrics["title_top"]) > 0.26
+        drift = abs(a.metrics["title_pt"] - b.metrics["title_pt"]) > 4
+        if a.family.startswith("photo") or b.family.startswith("photo"):
+            return 1
+        return (
+            2 * shifted
+            + 2 * vertical
+            + drift
+            + 4 * (not same_tone)
+            + 4 * (a.variant == b.variant and a.layout == b.layout)
+        )
     if a.group == b.group and a.group in ("data", "logic") and a.layout != b.layout:
         return 0 if same_tone else 6
     if (
@@ -447,6 +501,29 @@ def repeat_cost(a, b):
 
 
 def sequence(rows):
+    """Where feasible, use one treatment for all chapter transitions in the deck."""
+    sections = [i for i, options in enumerate(rows) if options[0].layout == "divider"]
+    common = (
+        set.intersection(*({t.variant for t in rows[i]} for i in sections))
+        if len(sections) > 1
+        else set()
+    )
+    if not common:
+        return best_sequence(rows)[1]
+    results = []
+    for variant in sorted(common):
+        allowed = [
+            [k for k, t in enumerate(opts) if i not in sections or t.variant == variant]
+            for i, opts in enumerate(rows)
+        ]
+        score, path = best_sequence(
+            [[row[k] for k in keys] for row, keys in zip(rows, allowed, strict=True)]
+        )
+        results.append((score, [indices[j] for indices, j in zip(allowed, path, strict=True)]))
+    return max(results, key=lambda x: x[0])[1]
+
+
+def best_sequence(rows):
     """Exact dynamic programming on adjacent page pairs. Stable tie order."""
     choices = [(t.score, [i]) for i, t in enumerate(rows[0])]
     for earlier, now in itertools.pairwise(rows):
@@ -460,7 +537,7 @@ def sequence(rows):
             )
             for j, t in enumerate(now)
         ]
-    return max(choices, key=lambda pair: pair[0])[1]
+    return max(choices, key=lambda pair: pair[0])
 
 
 def compose_deck(folder: Path, request: AutoRequest) -> AutoResult:
@@ -475,21 +552,33 @@ def compose_deck(folder: Path, request: AutoRequest) -> AutoResult:
     if not chrome:
         raise ValueError("A local Chrome or Chromium is needed for candidate evaluation")
     rows = []
+    decisions = []
     all_trials = []
     plans = []
     with browser_page(chrome, 40 / 3, 7.5) as browser:
         for i, (key, row) in enumerate(sources, 1):
             # Transfer a large local file once per slide, keeping the URL in this offline context.
             photo = None
+            ratio = None
             if row.content.image:
                 path = safe_child(folder / "assets", row.content.image)
+                with Image.open(path, formats=("JPEG", "PNG")) as src:
+                    ratio = src.width / src.height
                 photo = browser.evaluate_handle("src=>src", image_url(path))
             variants = []
             viable = []
             # Reuse the existing preflight repair rules for all variants.
-            for name in ([style["id"]] if style else []) + list(options(key, row)):
-                if style and viable and viable[0][0].variant == style["id"]:
-                    break
+            decision = grammar.guide(key, row.content, row.tags, ratio)
+            decisions.append(decision)
+            names = ([style["id"]] if style else []) + decision.candidates + list(options(key, row))
+            for name in dict.fromkeys(names):
+                # Compare viable alternatives even when a preferred reference passes.
+                if (
+                    name not in decision.candidates
+                    and len(viable) >= 2
+                    and name not in {"standard", "bleed-left", "pair", "tally"}
+                ):
+                    continue
                 record = Trial(variant=name, layout=key, group=LAYOUTS[key].group)
                 variants.append(record)
                 try:
@@ -497,8 +586,9 @@ def compose_deck(folder: Path, request: AutoRequest) -> AutoResult:
                     if style and name == style["id"]:
                         prepared = academy.build(style, sources, i, theme)
                         record.reasons.append(style["label"] + " · " + style["id"])
-                    elif style:
-                        record.reasons.append("参考构图未通过实测，已回退")
+                    elif name in decision.candidates and name != "standard":
+                        prepared = grammar.compile_choice(key, row, name, theme)
+                        record.reasons.append(decision.goal)
                     plan = evaluate_trial(
                         folder,
                         spec,
@@ -516,6 +606,13 @@ def compose_deck(folder: Path, request: AutoRequest) -> AutoResult:
                     record.rejected = [str(error)[:200]]
                     plan = None
                 if plan is not None:
+                    if name in decision.candidates:
+                        record.score += 9 if name == decision.candidates[0] else 3
+                    if style and name == style["id"]:
+                        record.score += 13 if key in {"cover", "divider", "closing"} else 2
+                    if request.accent and request.accent.upper() != theme.accent:
+                        record.reasons.append("为确保可读性，强调色已调整为 " + theme.accent)
+                    record.score = round(record.score, 2)
                     viable.append((record, plan))
             if photo is not None:
                 photo.dispose()
@@ -532,10 +629,16 @@ def compose_deck(folder: Path, request: AutoRequest) -> AutoResult:
         best = rows[i][j]
         if j != max(range(len(rows[i])), key=lambda idx: rows[i][idx].score):
             changed += 1
-            best.reasons.append("按相邻页面的构图和明暗调整")
+            best.reasons.append(
+                "统一章节版式" if best.layout == "divider" else "按相邻页面的构图和明暗调整"
+            )
         results.append(
             PageChoice(
-                layout=sources[i][0], selected=best.variant, plan=plans[i][j], trials=all_trials[i]
+                layout=sources[i][0],
+                selected=best.variant,
+                plan=plans[i][j],
+                trials=all_trials[i],
+                advice=decisions[i],
             )
         )
     return AutoResult(

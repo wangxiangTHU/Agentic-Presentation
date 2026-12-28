@@ -59,6 +59,7 @@ def palette(style):
 
 
 class StyleQuery(StrictModel):
+    include_sample_colors: bool = False
     tag: str | None = Field(None, min_length=1, max_length=30)
 
 
@@ -74,7 +75,7 @@ class ReferenceStyle(StrictModel):
     flow: str
     chart: str
     sha256: str
-    theme: ThemeTokens
+    theme: ThemeTokens | None = None
 
 
 class StyleList(StrictModel):
@@ -92,7 +93,7 @@ def get_reference_styles(root: Path, request: StyleQuery) -> StyleList:
         rows.append(
             ReferenceStyle(
                 **{k: entry[k] for k in ReferenceStyle.model_fields if k != "theme"},
-                theme=palette(entry),
+                theme=palette(entry) if request.include_sample_colors else None,
             )
         )
     return StyleList(styles=rows)

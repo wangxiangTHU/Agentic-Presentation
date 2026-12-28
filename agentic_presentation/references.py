@@ -81,16 +81,16 @@ def sample(path):
 
 
 def distance(a, b):
-    grid = sum(abs(u - v) for u, v in zip(a["grid"], b["grid"], strict=True)) / 60
-    return round(
-        grid
-        + sum(
-            45 * abs(a[k] - b[k])
-            for k in ("body_dark", "body_light")
-            if a[k] is not None and b[k] is not None
-        ),
-        2,
-    )
+    """Compare spatial contrast after normalizing brightness, polarity and range."""
+
+    def normalized(block):
+        mean = sum(block) / len(block)
+        sigma = (sum((v - mean) ** 2 for v in block) / len(block)) ** 0.5
+        return [(v - mean) / max(4, sigma) for v in block]
+
+    x, y = normalized(a["grid"]), normalized(b["grid"])
+    delta = min(sum(abs(u - sign * v) for u, v in zip(x, y, strict=True)) for sign in (-1, 1))
+    return round(100 * delta / len(x), 2)
 
 
 def measure(path, batch, known):

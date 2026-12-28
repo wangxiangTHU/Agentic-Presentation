@@ -12,13 +12,17 @@ from .engines.pptx import render_presentation
 from .references import catalog
 from .tools import academy
 from .tools.api import invoke
-from .tools.automatic import Trial, evaluate_trial, inputs
+from .tools.automatic import Trial, evaluate_trial, inputs, theme_for
 from .tools.pages import evaluate
 from .tools.workspace import browser_path, office_backend, safe_child, task
 
 
-def proof(source, root, positions, ids=None):
+def proof(source, root, positions, ids=None, theme=None, accent=None):
     story = load_story(source)
+    if theme:
+        story.theme = theme
+    if accent:
+        story.accent = accent
     if (
         not positions
         or min(positions) < 1
@@ -48,7 +52,7 @@ def proof(source, root, positions, ids=None):
     backend = office_backend()
     with browser_page(browser_path(), 40 / 3, 7.5) as browser:
         for style in styles:
-            t = academy.palette(style)
+            t = theme_for(folder, story)
             for i in positions:
                 key, row = sources[i - 1]
                 tag = style["id"]
@@ -106,5 +110,15 @@ if __name__ == "__main__":
     parser.add_argument("source", type=Path)
     parser.add_argument("--root", type=Path, required=True)
     parser.add_argument("--pages", type=int, nargs="+", required=True)
+    parser.add_argument("--theme")
+    parser.add_argument("--accent")
     args = parser.parse_args()
-    print(proof(args.source.resolve(), args.root.resolve(), args.pages))
+    print(
+        proof(
+            args.source.resolve(),
+            args.root.resolve(),
+            args.pages,
+            theme=args.theme,
+            accent=args.accent,
+        )
+    )

@@ -15,6 +15,7 @@ from .atomic import compose_atomic_slide
 from .atomic_catalog import find_atomic_layouts
 from .atomic_themes import get_theme_tokens
 from .automatic import compose_deck
+from .design_grammar import get_composition_advice
 from .direction import design_library, recommend_design
 from .editions import get_art_directions
 from .layouts import get_design_system, query_layouts
@@ -90,6 +91,7 @@ TOOLS = {
         find_atomic_layouts,
         get_theme_tokens,
         get_reference_styles,
+        get_composition_advice,
         get_art_directions,
         compose_atomic_slide,
         design_library,

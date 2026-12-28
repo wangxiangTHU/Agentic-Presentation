@@ -68,12 +68,27 @@ def main():
     p.add_argument("--root", type=Path)
     p.add_argument("--assets", type=Path)
     p.add_argument("--style", help="构图编号，例如 edu02。与配色独立。")
-    p.add_argument("--reference", type=Path, help="可选的新参考图，复用颜色与近似构图")
+    p.add_argument("--reference", type=Path, help="仅借鉴参考图的构图")
+    p.add_argument(
+        "--theme",
+        choices=[
+            "ink",
+            "auto",
+            "consulting",
+            "tech",
+            "stage",
+            "magazine",
+            "paper",
+            "cobalt",
+            "vermilion",
+        ],
+        help="独立选择配色与字体，auto 只分析正文配图",
+    )
+    p.add_argument("--accent", help="自定义强调色，例如 #006555")
     args = p.parse_args()
     story = load_story(args.source)
     if args.reference:
-        from .references import catalog, lookup, measure
-        from .tools.academy import palette
+        from .references import catalog, measure
 
         match = measure(args.reference, "local", catalog())
         story.style = args.style or match["match"]
@@ -83,8 +98,10 @@ def main():
             "距离",
             match["distance"],
         )
-        if story.theme == "auto":
-            story.theme = palette({**lookup(story.style), "stats": match["stats"]})
+    if args.theme:
+        story.theme = args.theme
+    if args.accent:
+        story.accent = args.accent
     if args.style:
         story.style = args.style
     print(

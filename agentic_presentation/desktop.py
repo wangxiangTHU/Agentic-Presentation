@@ -6,16 +6,17 @@ import shutil
 import threading
 import tkinter as tk
 from pathlib import Path
-from tkinter import filedialog, messagebox, ttk
+from tkinter import colorchooser, filedialog, messagebox, ttk
 from tkinter.scrolledtext import ScrolledText
 
 from PIL import Image, ImageTk
 
 from .auto import generate
 from .outline import parse_outline
-from .references import catalog, ingest, lookup
-from .tools.academy import palette
-from .tools.automatic import Story
+from .references import catalog, ingest
+from .tools.automatic import Story, inputs
+from .tools.design_grammar import guide
+from .tools.workspace import safe_child
 
 PAPER = "#F5F5F2"
 INK = "#202527"
@@ -23,7 +24,9 @@ SUB = "#586368"
 BLUE = "#1646B9"
 FACE = "Microsoft YaHei"
 THEMES = {
-    "自动配色": "auto",
+    "沿用大纲或中性": None,
+    "中性黑白": "ink",
+    "跟随正文图片": "auto",
     "咨询蓝": "cobalt",
     "暖纸": "paper",
     "朱红": "vermilion",
@@ -33,6 +36,30 @@ THEMES = {
     "商务": "consulting",
 }
 MODES = {
+    "panorama": "全景横图",
+    "facing": "左右对开",
+    "inset-photo": "图文留边",
+    "type-first": "标题左对齐",
+    "quiet-center": "中轴标题",
+    "chapter-type": "章节编号",
+    "chapter-field": "反白章节",
+    "chapter-photo": "章节配图",
+    "index-rows": "纵向目录",
+    "periods": "时间柱图",
+    "bars-note": "分类条形图",
+    "bars-above": "图上解读",
+    "metric-pair": "同单位对比",
+    "metric-row": "并列指标",
+    "plain-columns": "等权分栏",
+    "parallel": "双栏对照",
+    "flow-rows": "逐行步骤",
+    "flow-spine": "纵向步骤",
+    "flow-rail": "时间轴",
+    "flow-columns": "横向步骤",
+    "table-ink": "单行高亮",
+    "matrix-lines": "四象限",
+    "dual-note": "同尺度双图",
+    "focus-lines": "观点与论据",
     "bleed-left": "全幅图 · 文字靠左",
     "bleed-right": "全幅图 · 文字靠右",
     "bleed-bottom": "全幅图 · 文字靠下",
@@ -121,11 +148,15 @@ class Studio:
             b.pack(side="left", padx=(0, 6))
             self.editable.append(b)
         self.bank = self.home / "runs" / "library.json"
-        self.styles = ttk.Combobox(left, state="readonly", font=(FACE, 10))
-        self.styles.pack(fill="x", pady=(0, 8), ipady=4)
+        stylebar = tk.Frame(left, bg=PAPER)
+        stylebar.pack(fill="x", pady=(0, 7))
+        self.label(stylebar, "构图  ", 10, True).pack(side="left")
+        self.styles = ttk.Combobox(stylebar, state="readonly", font=(FACE, 10))
+        self.styles.pack(side="left", fill="x", expand=True, ipady=4)
         self.styles.bind("<<ComboboxSelected>>", self.browse_styles)
         self.load_library()
-        self.inspect_style = False
+        self.accent = None
+        self.advice = []
         self.example_pos = 0
         for name, fn in [("导入参考图", self.import_refs), ("学术示例", self.example_academic)]:
             b = self.button(header, name, fn)
@@ -151,11 +182,23 @@ class Studio:
         self.input.pack(fill="both", expand=True)
         bar = tk.Frame(left, bg=PAPER)
         bar.pack(fill="x", pady=(12, 16))
+        colorbar = tk.Frame(left, bg=PAPER)
+        colorbar.pack(before=self.input, fill="x", pady=(0, 8))
+        self.label(colorbar, "配色  ", 10, True).pack(side="left")
         self.select = ttk.Combobox(
-            bar, values=list(THEMES), state="readonly", width=12, font=(FACE, 10)
+            colorbar, values=list(THEMES), state="readonly", width=13, font=(FACE, 10)
         )
         self.select.current(0)
         self.select.pack(side="left", ipady=4)
+        self.tint = self.button(colorbar, "选主色", self.pick)
+        self.tint.pack(side="left", padx=(6, 3))
+        self.reset = self.button(colorbar, "清除", lambda: self.set_color(None))
+        self.reset.configure(padx=6)
+        self.reset.pack(side="left")
+        self.editable.extend([self.tint, self.reset])
+        suggest = self.button(bar, "看排版思路", self.plan)
+        suggest.pack(side="left")
+        self.editable.append(suggest)
         self.submit = self.button(bar, "自动排版并生成", self.start, True)
         self.submit.pack(side="right")
         right = tk.Frame(frame, bg=PAPER)
@@ -183,7 +226,7 @@ class Studio:
         window.after(120, self.poll)
 
     def load_library(self):
-        self.choices = {"自动构图": (None, None)}
+        self.choices = {"按页面内容选择": (None, None)}
         for r in catalog():
             self.choices[r["id"] + "   " + r["label"] + "  ·  " + r["tags"][0]] = (r["id"], None)
         if self.bank.is_file():
@@ -223,11 +266,8 @@ class Studio:
                 and (data == record["stats"] if record["status"] == "review" else data is None)
             )
             self.styles.current(idx)
-            self.select.current(0)
             self.browse_styles()
-            self.status["text"] = (
-                f"本次新增 {changed} 张，按内容去重。新构图为近似匹配，请核对预览。"
-            )
+            self.status["text"] = f"本次新增 {changed} 张。仅参考构图，保留当前配色。"
         except (ValueError, OSError, KeyError, Image.DecompressionBombError) as exc:
             messagebox.showerror("导入失败", str(exc))
 
@@ -237,17 +277,71 @@ class Studio:
             messagebox.showerror("读取失败", "未找到 samples/academy.md")
             return
         self.set_input(path.read_text(encoding="utf8"), path.parent)
-        self.styles.current(2)
-        self.select.current(0)
-        self.browse_styles()
+        self.plan()
+
+    def pick(self):
+        color = colorchooser.askcolor(
+            initialcolor=self.accent or "#166663", title="选择强调色", parent=self.window
+        )[1]
+        if color:
+            self.set_color(color.upper())
+
+    def set_color(self, color):
+        self.accent = color
+        rgb = bytes.fromhex(color[1:]) if color else (225, 229, 231)
+        light = sum(a * b for a, b in zip(rgb, (0.21, 0.72, 0.07), strict=True))
+        self.tint.configure(
+            text=color or "选主色",
+            bg=color or "#E1E5E7",
+            fg=INK if light > 146 else "#FFFFFF",
+            padx=7,
+        )
+        self.status["text"] = (
+            "已选择 " + color + "。会检查文字对比度，必要时调整明度。"
+            if color
+            else "已清除自定义强调色。"
+        )
 
     def browse_styles(self, event=None):
-        self.example_pos = 0
-        self.inspect_style = self.styles.current() > 0
-        if not self.inspect_style and not self.path:
-            self.caption["text"] = "生成预览"
-            self.details["text"] = ""
-        self.show()
+        self.status["text"] = "只参考构图，不改变你的配色。生成前会实测多种排法。"
+
+    def story_from_form(self):
+        text = self.input.get("1.0", "end").strip()
+        if text.startswith(("{", "[")):
+            obj = json.loads(text)
+            story = Story.model_validate(obj if isinstance(obj, dict) else {"pages": obj})
+        else:
+            story = parse_outline(text)
+        style, _ = self.choices[self.styles.get()]
+        if style:
+            story.style = style
+        theme = THEMES[self.select.get()]
+        if theme:
+            story.theme = theme
+        elif story.theme == "auto" and not text.startswith(("{", "[")):
+            story.theme = "ink"
+        if self.accent:
+            story.accent = self.accent
+        return story
+
+    def plan(self):
+        try:
+            slides = inputs(None, self.story_from_form().pages, asset_root=self.assets)
+            ideas = []
+            for key, row in slides:
+                ratio = None
+                if row.content.image:
+                    with Image.open(
+                        safe_child(self.assets, row.content.image), formats=("PNG", "JPEG")
+                    ) as pic:
+                        ratio = pic.width / pic.height
+                advice = guide(key, row.content, row.tags, ratio)
+                ideas.append((row.content.title, advice))
+            self.advice = ideas
+            self.example_pos = 0
+            self.show()
+        except (ValueError, OSError) as exc:
+            messagebox.showerror("请检查大纲", str(exc)[:800])
 
     def example_path(self):
         return self.home / "samples" / "night.md"
@@ -258,11 +352,11 @@ class Studio:
             src.read_text(encoding="utf-8-sig") if src.exists() else START,
             src.parent if src.exists() else self.home,
         )
-        self.select.current(0)
-        self.styles.current(0)
-        self.browse_styles()
+        if src.exists():
+            self.plan()
 
     def set_input(self, text, assets):
+        self.advice = []
         self.input.delete("1.0", "end")
         self.input.insert("1.0", text)
         self.input.edit_reset()
@@ -294,28 +388,15 @@ class Studio:
     def start(self):
         if self.running:
             return
-        text = self.input.get("1.0", "end").strip()
         try:
-            if text.startswith(("{", "[")):
-                obj = json.loads(text)
-                story = Story.model_validate(obj if isinstance(obj, dict) else {"pages": obj})
-            else:
-                story = parse_outline(text)
-            style, stats = self.choices[self.styles.get()]
-            if style:
-                story.style = style
-                if stats and story.theme == "auto":
-                    story.theme = palette({**lookup(style), "stats": stats})
-            theme = THEMES[self.select.get()]
-            if theme != "auto":
-                story.theme = theme
+            story = self.story_from_form()
         except ValueError as exc:
             messagebox.showerror("请检查大纲", str(exc)[:800])
             return
         assets = self.assets
         self.path = None
         self.position = 0
-        self.inspect_style = False
+        self.advice = []
         self.running = True
         self.show()
         self.caption["text"] = f"正在处理 {len(story.pages)} 页"
@@ -371,8 +452,8 @@ class Studio:
         self.window.after(120, self.poll)
 
     def move(self, d):
-        if self.inspect_style:
-            self.example_pos = (self.example_pos + d) % 4
+        if self.advice:
+            self.example_pos = (self.example_pos + d * 4) % (((len(self.advice) + 3) // 4) * 4)
             self.show()
         elif self.path:
             self.position = (self.position + d) % len(self.results["pages"])
@@ -382,31 +463,45 @@ class Studio:
         box = self.preview
         w, h = box.winfo_width(), box.winfo_height()
         box.delete("all")
-        if self.inspect_style:
-            style, stats = self.choices[self.styles.get()]
-            entry = lookup(style)
-            part = [1, 3, 4, 8][self.example_pos]
-            name = ["封面", "章节", "图表", "流程"][self.example_pos]
-            file = self.home / "previews" / f"{style}-{part}.jpg"
-            self.caption["text"] = f"构图示例    {entry['label']}    /    {name}"
-            self.details["text"] = (
-                entry["note"]
-                + "。"
-                + (
-                    "新参考图的颜色将在生成时应用，构图为近似匹配。"
-                    if stats
-                    else "可翻页查看四种页面。"
-                )
-                + "\n下方选择配色后，点击自动排版生成自己的内容。"
+        if self.advice:
+            start = self.example_pos
+            self.caption["text"] = (
+                f"排版思路   {start + 1}–{min(start + 4, len(self.advice))} / {len(self.advice)}"
             )
-            if file.is_file():
-                with Image.open(file) as pic:
-                    pic.thumbnail((max(1, w - 8), max(1, h - 8)), Image.Resampling.LANCZOS)
-                    self.photo = ImageTk.PhotoImage(pic)
-                box.create_image(w / 2, h / 2, image=self.photo)
-            else:
-                box.create_text(w / 2, h / 2, text=entry["note"], fill=SUB, font=(FACE, 12))
+            box.configure(bg="#FFFFFF")
+            pitch = max(56, min(108, (h - 22) / 4))
+            for i, (title, idea) in enumerate(self.advice[start : start + 4]):
+                y = 14 + i * pitch
+                box.create_text(
+                    19,
+                    y,
+                    anchor="nw",
+                    text=f"{start + i + 1:02}",
+                    font=("Arial", 14, "bold"),
+                    fill=SUB,
+                )
+                box.create_text(
+                    62,
+                    y,
+                    anchor="nw",
+                    text=title[:24] + ("…" if len(title) > 24 else ""),
+                    font=(FACE, 12, "bold"),
+                    fill=INK,
+                )
+                box.create_text(
+                    62,
+                    y + 30,
+                    anchor="nw",
+                    text=idea.goal,
+                    fill=SUB,
+                    font=(FACE, 10),
+                    width=max(80, w - 80),
+                )
+            self.details["text"] = (
+                "根据内容和图片比例给出建议。点「自动排版并生成」查看实测后选出的页面。"
+            )
             return
+        box.configure(bg="#E6E9E8")
         if not self.path:
             box.create_text(
                 w / 2,
@@ -435,7 +530,9 @@ class Studio:
         self.details["text"] = (
             MODES.get(page["selected"], page["selected"])
             + f"    ·    {len(page['trials'])} 个候选\n"
-            + "    ".join(trial["reasons"])
+            + (page.get("advice") or {}).get("goal", "")
+            + "\n"
+            + "    ".join(trial["reasons"][:2])
         )
 
     def save(self):
