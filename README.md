@@ -3,7 +3,7 @@
 让 AI 从经过复核的设计中选取可复用的做法，把内容和设计意图编译成可编辑的 PowerPoint，
 并在提交改动前检查实际画面。当前支持本地 MCP 和命令行。
 
-[架构与长期路线图](docs/architecture.md) · [整稿自主设计](docs/deck-direction.md) · [改稿与案例复用](docs/revision-and-cases.md)
+[架构与长期路线图](docs/architecture.md) · [整稿自主设计](docs/deck-direction.md) · [看图改稿与盲选](docs/vision-review.md) · [改稿与案例复用](docs/revision-and-cases.md)
 
 ## 先看同一份内容的两种排法
 
@@ -23,6 +23,16 @@ python -m examples.autonomous_deck --root .presentation-workspaces/baseline --cl
 两组使用同一份九页模拟提案。比较输出目录中的 `answer.pptx`、`design.json` 和 `audit.json`。
 检查 `qa/review-*.png` 中的浏览器与 Office 画面。示例保留草稿状态，不自动批准。
 
+## 让 AI 看图再改一次
+
+上一节还会生成 `vision-request.json`。把它交给同一工作区根目录下的 `refine_slide_design`，
+让视觉模型判断第二页的 24 小时目标能否被一眼看见。宿主可以根据返回的图片逐轮反馈。
+在支持图像采样的 MCP 客户端中，显式设置 `auto_sample=true` 可以让宿主自动完成看图、改稿和复选。
+默认不请求采样。启用前请确认目标、页面图像及所选相邻页可以交给宿主使用的模型。
+
+引擎逐轮检查几何、字形反差和图片裁切。新旧方案随机交换左右位置。平局或判断把握不足时保留上一版。
+工具返回候选稿，保存和批准仍是独立操作。[复现流程与离线盲选](docs/vision-review.md)
+
 ## 先试一次改数
 
 在装有 Python 3.11+、中文字体和 Chrome / Edge 的机器上，从仓库根目录执行
@@ -40,7 +50,7 @@ python -m examples.weekly_revision
 
 用户自己的 AI 负责事实、叙事和审美判断。可以委托整稿选版，也可以逐页决定图层、留白、字号、图文比例与重点。
 工具负责测量、提出有限调整、渲染、原生导出和复核。一个宿主即可完成全流程。
-服务端不需要模型密钥，也不调用模型 API。22 种预设版式仍可按需选用。
+服务端不保管模型密钥。可选的图像采样由 MCP 客户端负责选择和调用模型。22 种预设版式仍可按需选用。
 
 ## 先检索单页，再应用主题
 

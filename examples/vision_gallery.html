@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>视觉盲选 · Agentic Presentation</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:light;--ink:#142e40;--soft:#49616f;--teal:#056954;--line:#c6d1d5;--paper:#f4f6f5}
+body{background:var(--paper);margin:0;color:var(--ink);font:15px/1.6 "Microsoft YaHei","PingFang SC",sans-serif}
+main{width:min(1540px,93%);margin:auto;padding:22px 0}
+header,.bar,nav,.actions,.bottom,.label,.brand,.info{display:flex;align-items:center;gap:12px}
+header,.bar,.bottom,.label{justify-content:space-between}
+header{border-bottom:1px solid var(--line);padding-bottom:15px}
+.brand{font-size:15px;font-weight:bold;letter-spacing:.01em}
+.logo{display:block;width:29px;height:30px;background:linear-gradient(90deg,var(--teal) 42%,transparent 42% 55%,var(--ink) 55%);transform:skew(-12deg);margin-left:4px}
+button{font:inherit;color:inherit;background:transparent;border:1px solid var(--line);border-radius:6px;padding:7px 15px;cursor:pointer}
+button:disabled{opacity:.4;cursor:default}
+button:enabled:hover{border-color:var(--teal);color:var(--teal);background:#edf8f3}
+button:focus-visible{outline:3px solid #e89837;outline-offset:3px}
+h1,h2,p,figure{margin:0}
+h1{font-size:clamp(21px,2.05vw,32px);line-height:1.36;margin-bottom:5px}
+h2{font-size:18px;margin-bottom:5px}
+p,.info,.label{color:var(--soft)}
+.info,.bottom{font-size:13px}
+.bar{margin:21px 0 14px}
+nav{gap:9px;flex:none}
+nav button{width:38px;height:38px;font-size:20px;border-radius:50%;padding:0}
+output{font-variant-numeric:tabular-nums;min-width:58px;font-weight:bold;text-align:center}
+.options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}
+.label{padding:0 0 7px;font-size:14px}
+.label strong{font-size:17px;color:var(--ink)}
+.picture{display:block;background:white;width:100%;padding:0;border:0;outline:1px solid #24364d25;border-radius:0;box-shadow:0 3px 10px #1730420a;cursor:zoom-in}
+.picture img{display:block;width:100%;height:auto}
+.chosen .picture{outline:3px solid var(--teal)}
+.chosen .label strong,.chosen .label span{color:var(--teal);font-weight:bold}
+.actions{justify-content:center;flex-wrap:wrap;margin:23px 0 20px;gap:10px}
+.actions button{min-width:95px}
+.primary{background:var(--ink);color:white;border-color:var(--ink)}
+.actions button[aria-pressed=true]{background:var(--teal);color:white;border-color:var(--teal)}
+.actions button[aria-pressed=true]::before{content:'✓ '}
+#reveal{border-color:transparent;text-decoration:underline;text-underline-offset:5px}
+#result{background:#e2eee8;padding:16px 20px;margin-bottom:18px;border-left:4px solid var(--teal)}
+#result p{color:#22483c}
+#rail{display:flex;gap:8px;margin:0 0 19px}
+#rail button{padding:9px 0;flex:1;min-width:0;background:none;border:0;border-radius:0;border-top:4px solid var(--line);font-size:13px;font-variant-numeric:tabular-nums}
+#rail button[data-voted=true]{border-color:var(--teal)}
+#rail button[aria-current=true]{font-weight:bold;color:var(--ink);background:#e0e9ec;border-color:var(--ink)}
+.bottom{border-top:1px solid var(--line);padding-top:14px;flex-wrap:wrap}
+dialog{width:min(96vw,1600px);border:0;border-radius:6px;padding:12px;background:white;color:var(--ink)}
+dialog::backdrop{background:#0b2134cf}
+dialog img{display:block;margin:auto;max-height:82vh;max-width:100%}
+dialog .label{padding:0 0 9px}
+@media(max-width:810px){
+ main{width:92%;padding:14px 0}
+ header,.bar,.bottom{flex-direction:column;align-items:stretch;gap:9px}
+ header,.bar{margin:0 0 12px}
+ .options{grid-template-columns:1fr;gap:10px}
+ .actions{margin:15px 0;gap:6px}
+ .actions button{min-width:0;padding:7px 10px;font-size:14px}
+ nav,.info{justify-content:space-between}
+ #rail{flex-wrap:wrap}
+ #rail button{flex:1 1 36px}
+ .label{padding-bottom:3px}
+ .bar p{font-size:13px}
+ .info button{padding:4px 9px}
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div class="brand"><i class="logo"></i>Agentic Presentation　/　视觉盲选</div>
+  <div class="info"><span id="progress"></span><button id="export">导出选择</button></div>
+</header>
+<section class="bar">
+  <div><h1 id="heading"></h1><p>先选更容易理解的一版，再看 AI 的取舍。点击画面可放大。</p></div>
+  <nav aria-label="对照组"><button id="prev" aria-label="上一组">←</button><output></output><button id="next" aria-label="下一组">→</button></nav>
+</section>
+<section class="options">
+  <figure id="A"><figcaption class="label"><strong>A 版</strong><span></span></figcaption>
+    <button class="picture" aria-label="放大 A 版"><img alt="A 版幻灯片"></button>
+  </figure>
+  <figure id="B"><figcaption class="label"><strong>B 版</strong><span></span></figcaption>
+    <button class="picture" aria-label="放大 B 版"><img alt="B 版幻灯片"></button>
+  </figure>
+</section>
+<div class="actions">
+  <button data-vote="A" class="primary">选 A 版</button><button data-vote="B" class="primary">选 B 版</button>
+  <button data-vote="tie">差不多</button><button id="reveal">直接看结果</button>
+</div>
+<section id="result" aria-live="polite" hidden><h2></h2><p></p></section>
+<div id="rail" aria-label="跳转至指定对照组"></div>
+<div class="bottom">
+  <p>浏览器实测图。AI 评语中的左版为 A，右版为 B。用左右方向键切换，按 A 或 B 选择。</p>
+  <p>选择仅保留在当前页面，刷新后清空。导出记录不含图片或文案。</p>
+</div>
+</main>
+<dialog><div class="label"><strong></strong><button id="close">关闭</button></div><img alt="放大查看"></dialog>
+<script type="application/json" id="records">__REVIEW_DATA__</script>
+<script>
+const {pairs,images}=JSON.parse(document.getElementById("records").textContent)
+const q=s=>document.querySelector(s), all=s=>document.querySelectorAll(s)
+const pad=n=>String(n).padStart(2,"0")
+const votes=pairs.map(()=>null), exposed=pairs.map(()=>false), blind=pairs.map(()=>false)
+const modal=q("dialog")
+let index=0
+const labels={hierarchy:"信息层级",crop:"图片裁切",balance:"画面平衡",legibility:"可读性",rhythm:"整稿节奏"}
+pairs.forEach((_,i)=>{
+  const btn=document.createElement("button")
+  btn.textContent=pad(i+1)
+  btn.setAttribute("aria-label","第 "+(i+1)+" 组")
+  btn.onclick=()=>show(i)
+  q("#rail").append(btn)
+})
+function show(i){
+  if(i<0||i>=pairs.length)return
+  index=i
+  const row=pairs[i], open=exposed[i]
+  q("#heading").textContent=(row.page?"第 "+row.page+" 页":"页面对照")+"　·　第 "+row.round+" 次比较"
+  q("output").textContent=pad(i+1)+" / "+pad(pairs.length)
+  q("#progress").textContent="已选择 "+votes.filter(Boolean).length+" / "+pairs.length+" 组"
+  q("#prev").disabled=i===0
+  q("#next").disabled=i===pairs.length-1
+  q("#export").disabled=!votes.some(Boolean)
+  for(const side of ["A","B"]){
+    const node=q("#"+side),keep=side===row.kept
+    node.querySelector("img").src="data:image/png;base64,"+images[row.options[side]]
+    node.querySelector("span").textContent=[votes[i]===side?"你的选择":"",open&&keep?"本轮保留":""].filter(Boolean).join("　·　")
+    node.classList.toggle("chosen",open&&keep)
+  }
+  all("[data-vote]").forEach(b=>b.setAttribute("aria-pressed",String(votes[i]===b.dataset.vote)))
+  all("#rail button").forEach((b,j)=>{
+    b.setAttribute("aria-current",String(j===i))
+    b.dataset.voted=String(Boolean(votes[j]))
+  })
+  q("#result").hidden=!open
+  q("#reveal").hidden=open
+  if(open){
+    const action=row.accepted?"采用新方案":"保留上一版"
+    q("#result h2").textContent=labels[row.focus]+"　·　"+action+"（"+row.kept+"）"
+    q("#result p").textContent=row.note
+  }
+}
+function vote(side){
+  if(votes[index]!==null)blind[index]=false
+  else blind[index]=!exposed[index]
+  votes[index]=side
+  exposed[index]=true
+  show(index)
+}
+all("[data-vote]").forEach(b=>b.onclick=()=>vote(b.dataset.vote))
+all(".picture").forEach(b=>b.onclick=()=>{
+  q("dialog img").src=b.querySelector("img").src
+  q("dialog strong").textContent=b.parentElement.id+" 版"
+  modal.showModal()
+})
+q("#close").onclick=()=>modal.close()
+q("#reveal").onclick=()=>{exposed[index]=true;show(index)}
+q("#prev").onclick=()=>show(index-1)
+q("#next").onclick=()=>show(index+1)
+document.onkeydown=e=>{
+  if(modal.open||e.ctrlKey||e.metaKey||e.altKey||e.repeat)return
+  if(e.key==="ArrowRight")show(index+1)
+  if(e.key==="ArrowLeft")show(index-1)
+  if(["a","b"].includes(e.key.toLowerCase()))vote(e.key.toUpperCase())
+}
+q("#export").onclick=()=>{
+  const log=pairs.map((row,i)=>({pair:i+1,page:row.page,round:row.round,choice:votes[i],
+    blind:blind[i],model_choice:row.choice,retained:row.kept,accepted:row.accepted}))
+  const a=document.createElement("a")
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(log,null,2)],{type:"application/json"}))
+  a.download="visual-preferences.json"
+  a.click()
+  setTimeout(()=>URL.revokeObjectURL(a.href),2000)
+}
+show(0)
+</script>
+</body>
+</html>

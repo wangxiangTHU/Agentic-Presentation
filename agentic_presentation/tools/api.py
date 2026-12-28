@@ -24,6 +24,7 @@ from .quality import apply_slide_patch, get_task_status, record_review, validate
 from .rendering import export_pptx, render_deck, render_slide
 from .revision import propose_slide_revision
 from .source import inspect_source, list_assets
+from .vision import refine_slide_design
 from .visual import analyze_render
 from .workspace import (
     Workspace,
@@ -111,6 +112,7 @@ TOOLS = {
         render_deck,
         analyze_render,
         audit_deck_design,
+        refine_slide_design,
         export_pptx,
         propose_slide_revision,
         apply_slide_patch,
