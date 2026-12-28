@@ -9,11 +9,17 @@ description = "Agentic system for creating editable PowerPoint presentations"
 requires-python = ">=3.11"
 dependencies = [
   "pydantic>=2.7,<3",
-  "python-pptx>=0.6.23",
+  "python-pptx>=1.0.2", "filelock>=3.15", "Pillow>=10",
 ]
 
+[project.scripts]
+agentic-presentation = "agentic_presentation.__main__:main"
+
 [project.optional-dependencies]
-dev = ["pytest>=8.0", "ruff>=0.5"]
+mcp = ["mcp>=1.15,<2"]
+pdf = ["pdfplumber>=0.11.5"]
+render = ["playwright>=1.49", "pypdfium2>=4", "pywin32>=306; sys_platform == 'win32'"]
+dev = ["pytest>=8.0", "ruff>=0.17", "mcp>=1.15,<2", "reportlab>=4", "pdfplumber>=0.11.5"]
 
 [tool.setuptools.packages.find]
 include = ["agentic_presentation*"]

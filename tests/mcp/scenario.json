@@ -1,0 +1,11 @@
+{
+  "slide_id": "comparison",
+  "title": "Cycle time fell by two days",
+  "purpose": "Compare cycle times in two trials",
+  "role": "comparison",
+  "content": {"baseline": "Trial A   8 days", "current": "Trial B   6 day"},
+  "components": [
+    {"id": "first", "bind": "baseline", "kind": "metric"},
+    {"id": "second", "bind": "current", "kind": "metric"}
+  ]
+}

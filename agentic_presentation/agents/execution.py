@@ -1,6 +1,6 @@
 """Execution agent contract for initial generation and targeted revisions."""
 from agentic_presentation.agents.base import Agent
-from agentic_presentation.schemas import ContentIR, DesignIR, SlideIR, CritiqueIR
+from agentic_presentation.schemas import ContentIR, CritiqueIR, DesignIR, SlideIR
 
 
 class ExecutionAgent(Agent[tuple[ContentIR, DesignIR], list[SlideIR]]):
