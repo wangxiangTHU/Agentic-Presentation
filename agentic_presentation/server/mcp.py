@@ -10,18 +10,24 @@ from mcp.server.stdio import stdio_server
 from mcp.shared.exceptions import McpError
 
 from agentic_presentation.tools.api import TOOLS, invoke
+from agentic_presentation.tools.deck_vision import Priorities, ReviewDeck, Verdict
 from agentic_presentation.tools.vision import Judgment, Refine, UnseenTarget
 
 
-async def sample_design(root, session, arguments, result):
+async def sample_design(root, session, name, arguments, result):
     """No workspace lock across client calls. Each reply rechecks live evidence."""
     if not session.check_client_capability(types.ClientCapabilities(sampling={})):
         result.data.sampling_note = (
             "Client sampling unavailable. Inspect the board and reply manually."
         )
         return result
-    request = Refine.model_validate(arguments)
-    for _ in range(request.max_rounds + 1):
+    if name == "refine_deck_design":
+        request = ReviewDeck.model_validate(arguments)
+        budget = 2 + request.max_pages * (request.max_rounds + 1)
+    else:
+        request = Refine.model_validate(arguments)
+        budget = request.max_rounds + 1
+    for _ in range(budget):
         if not result.ok or result.data.status != "needs_review":
             break
         prompt = result.data.prompt
@@ -52,15 +58,19 @@ async def sample_design(root, session, arguments, result):
                 or response.stopReason == "maxTokens"
             ):
                 raise ValueError("Incomplete visual response")
-            decision = Judgment.model_validate_json(response.content.text, strict=True)
+            phase = getattr(result.data, "phase", "slide")
+            schema = {"overview": Priorities, "slide": Judgment, "comparison": Verdict}[phase]
+            decision = schema.model_validate_json(response.content.text, strict=True)
         except (McpError, TimeoutError, ValueError):
             result.data.sampling_note = "Sampling declined, timed out or returned invalid JSON. Inspect this board and reply manually."
             break
         reply = {"turn_id": result.data.turn_id, "judgment": decision.model_dump()}
         args = {**arguments, "reply": reply}
-        followup = await asyncio.to_thread(invoke, root, "refine_slide_design", args)
+        followup = await asyncio.to_thread(invoke, root, name, args)
         if not followup.ok and followup.error.code == UnseenTarget.__name__:
-            result.data.sampling_note = "The model referenced an unseen panel or layer. Inspect the board and reply manually."
+            result.data.sampling_note = (
+                "Invalid page, panel or layer selection. Inspect the board and reply manually."
+            )
             break
         result = followup
     return result
@@ -77,12 +87,14 @@ def make_server(root: Path) -> Server:
     async def call_tool(name: str, arguments: dict) -> types.CallToolResult:
         result = await asyncio.to_thread(invoke, root, name, arguments)
         if (
-            name == "refine_slide_design"
+            name in {"refine_slide_design", "refine_deck_design"}
             and result.ok
             and arguments.get("auto_sample") is True
             and result.data.status == "needs_review"
         ):
-            result = await sample_design(root, server.request_context.session, arguments, result)
+            result = await sample_design(
+                root, server.request_context.session, name, arguments, result
+            )
         content = [types.TextContent(type="text", text=result.model_dump_json())]
         for image in result.snapshots:
             data = base64.b64encode(image).decode("ascii")

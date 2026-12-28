@@ -4,7 +4,7 @@
 字号、遮挡和反差可以测量。目标是否显眼、照片中的视线往哪里走、前后页是否重复，
 交给能看图的宿主判断。服务端只接受限定的设计操作。
 
-## 试一页模拟提案
+## 试一套模拟提案
 
 在仓库根目录按 [README](../README.md) 配置依赖和浏览器，再执行
 
@@ -16,7 +16,43 @@ python -m examples.autonomous_deck --root .presentation-workspaces/auto
 第二页的原始组件请求和阅读目标。运行示例不会联系模型。MCP 服务和示例应使用同一根目录
 `.presentation-workspaces/auto`，工作区 ID 是目录中的子目录名。
 
-### 在支持图片的宿主中逐轮评审
+### 让 AI 从全稿选出最值得改的页
+
+把同目录的 `deck-vision-request.json` 交给 `refine_deck_design`。自己的稿件只需提供
+workspace_id、明确的阅读目标 goal 和 `render_deck` 返回的有序 evidence_ids。需要换构图时，
+把可精确重建对应页面的原始组件请求放入 sources。手工调整过的页面可以省略来源，沿用图层调整。
+
+每次收到 `needs_review` 都先看本轮 PNG 与 prompt，保留原始请求，用本次的
+`{"turn_id":"…","judgment":{…}}` 替换 reply。根据 phase 选择判断格式。
+
+1. **overview** 显示全稿。选择可以修改的页位，说明它和其他页的关系。允许用空数组结束。
+
+   ```json
+   {
+     "observation": "第 2 页三个数字等大，读者难以从中找到封面问题的答案。",
+     "targets": [{"position": 2, "goal": "先让读者看到 24 小时目标，再看现状和周期。"}]
+   }
+   ```
+
+2. **slide** 每页按下节的单页格式判断。相邻缩略图来自同一套原稿，便于单独观察本页变化。
+   已选中的局部修改暂存，只有整稿复评才会同时显示。若选中页有未解决的反差问题，
+   返回 `blocked`，检查 reviewed 中的 warnings。
+3. **comparison** 左 A、右 B 各是一套完整的编号缩略图，左右随机。此处只做整稿选择。
+
+   ```json
+   {"choice":"B","confidence":0.88,"observation":"B 的第二页先回答了封面问题，第三页再解释等待时间。"}
+   ```
+
+4. **done** 只有整稿明确偏好改版且置信度至少为 0.65 才返回 `proposed` 和非空 changes。
+   平局、看不清、偏好原稿或没有可见改善时保留原稿。检查 changes 后，把每项和 workspace_id
+   一起交给 `put_slide`。逐页写入，遇到版本冲突应停止并重新检查，最后重新渲染、导出、复核。
+
+选择页数 max_pages 默认 2，允许 1 至 3。每页 max_rounds 默认 1，允许 1 至 2。
+自动模式最多请求 `2 + max_pages × (1 + max_rounds)` 次视觉判断，最高 11 次。
+启用整稿采样会把**所有页面**的缩略图交给客户端使用的模型。大稿的缩略图只能判断整体节奏，
+小字和精细图表仍需放大核对。任何一页重新渲染，或改变目标、来源和预算，都需要重新开始。
+
+### 在支持图片的宿主中逐轮评审单页
 
 1. 把请求对象传给 `refine_slide_design`。如果是自己的页面，先 `put_slide` 和 `render_deck`，
    将 `inspect_slide` 返回的 revision 填入 expected_revision，取对应位置的预览证据作为 evidence_id。
@@ -91,10 +127,11 @@ python -m agentic_presentation --root .presentation-workspaces/auto call refine_
 python -m examples.vision_gallery --workspace <工作区目录> --output review.html result.json
 ```
 
-可传多个结果文件。工具从工作区 qa 读取经过指纹校验的两版图片，按原顺序显示。导出的 HTML 自带页面图片和模型评语，
+可传多个单页或整稿结果文件。工具从工作区 qa 读取经过指纹校验的两版图片，按原顺序显示。
+整稿结果含 comparison_id 时，最后一组展示两套完整序列。导出的 HTML 自带页面图片和模型评语，
 分享时按原稿的敏感程度处理。每次选择后才显示评语，也可以跳过选择直接看结果。
 导出偏好 JSON 时，先揭晓再选或揭晓后更改的记录标为 blind=false。这个文件只含比较序号、页位、轮次、
 选择和保留结果，不附图片或评语。仅用 blind=true 的记录分析首次偏好，平局和未投票单列。
 
-评审缓存位于工作区 `qa/vision-*.json` 与 `qa/vision-*.png`，其中可能含原文、素材预览和判断记录。
+评审缓存位于工作区 `qa/vision-*.json`、`qa/deck-vision-*.json` 与 `qa/vision-*.png`，其中可能含原文、素材预览和判断记录。
 它们不进入案例库。按项目的保留期限管理这些文件，删除缓存后将无法续评或还原相关对照。

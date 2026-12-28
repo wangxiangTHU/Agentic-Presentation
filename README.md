@@ -23,12 +23,17 @@ python -m examples.autonomous_deck --root .presentation-workspaces/baseline --cl
 两组使用同一份九页模拟提案。比较输出目录中的 `answer.pptx`、`design.json` 和 `audit.json`。
 检查 `qa/review-*.png` 中的浏览器与 Office 画面。示例保留草稿状态，不自动批准。
 
-## 让 AI 看图再改一次
+## 让 AI 自己选页、改稿和复评
 
-上一节还会生成 `vision-request.json`。把它交给同一工作区根目录下的 `refine_slide_design`，
+上一节生成的 `deck-vision-request.json` 可以直接交给 `refine_deck_design`。
+AI 先看带页码的全稿缩略图，选出最值得改的页面，逐页带着前后文比较候选，再把修改放回全稿复看。
+例如，第 2 页能否回答封面的问题，第 5 页和第 8 页的两个决策点能否相互呼应。
+整稿复评可以否决单页胜出的方案。若只想改一页，也可以单独发起评审。
+
+把同一目录里的 `vision-request.json` 交给 `refine_slide_design`，
 让视觉模型判断第二页的 24 小时目标能否被一眼看见。宿主可以根据返回的图片逐轮反馈。
 在支持图像采样的 MCP 客户端中，显式设置 `auto_sample=true` 可以让宿主自动完成看图、改稿和复选。
-默认不请求采样。启用前请确认目标、页面图像及所选相邻页可以交给宿主使用的模型。
+默认不请求采样。启用前请确认目标和相关画面可以交给宿主使用的模型。整稿模式包含所有页面。
 
 引擎逐轮检查几何、字形反差和图片裁切。新旧方案随机交换左右位置。平局或判断把握不足时保留上一版。
 工具返回候选稿，保存和批准仍是独立操作。[复现流程与离线盲选](docs/vision-review.md)

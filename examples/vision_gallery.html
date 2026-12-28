@@ -106,7 +106,7 @@ const pad=n=>String(n).padStart(2,"0")
 const votes=pairs.map(()=>null), exposed=pairs.map(()=>false), blind=pairs.map(()=>false)
 const modal=q("dialog")
 let index=0
-const labels={hierarchy:"信息层级",crop:"图片裁切",balance:"画面平衡",legibility:"可读性",rhythm:"整稿节奏"}
+const labels={hierarchy:"信息层级",crop:"图片裁切",balance:"画面平衡",legibility:"可读性",rhythm:"整稿节奏",sequence:"整稿复评"}
 pairs.forEach((_,i)=>{
   const btn=document.createElement("button")
   btn.textContent=pad(i+1)
@@ -118,7 +118,7 @@ function show(i){
   if(i<0||i>=pairs.length)return
   index=i
   const row=pairs[i], open=exposed[i]
-  q("#heading").textContent=(row.page?"第 "+row.page+" 页":"页面对照")+"　·　第 "+row.round+" 次比较"
+  q("#heading").textContent=row.focus==="sequence"?"整稿复评　·　哪一版更容易读懂？":(row.page?"第 "+row.page+" 页":"页面对照")+"　·　第 "+row.round+" 次比较"
   q("output").textContent=pad(i+1)+" / "+pad(pairs.length)
   q("#progress").textContent="已选择 "+votes.filter(Boolean).length+" / "+pairs.length+" 组"
   q("#prev").disabled=i===0

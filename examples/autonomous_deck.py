@@ -114,6 +114,27 @@ def run(root, classic=False):
     (folder / "vision-request.json").write_text(
         json.dumps(request, ensure_ascii=False, indent=2), encoding="utf8"
     )
+    deck_request = {
+        **ws,
+        "goal": "让决策者看懂试点目标、操作变化和批准条件，保持页面节奏和重点清晰。",
+        "evidence_ids": [p.evidence_id for p in review.pages],
+        "sources": [
+            page
+            | {
+                "layout": d.layout,
+                "theme": design.theme,
+                "treatment": d.treatment,
+                "placement": d.placement.model_dump() if d.placement else None,
+            }
+            for page, d in zip(pages, design.pages, strict=True)
+        ],
+        "max_pages": 3,
+        "max_rounds": 2,
+        "auto_sample": False,
+    }
+    (folder / "deck-vision-request.json").write_text(
+        json.dumps(deck_request, ensure_ascii=False, indent=2), encoding="utf8"
+    )
     return folder
 
 
