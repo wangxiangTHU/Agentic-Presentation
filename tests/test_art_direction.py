@@ -190,6 +190,13 @@ def test_demo_render_evidence_and_expiry(tmp_path):
     design = json.loads((folder / "design.json").read_text(encoding="utf8"))
     audit = json.loads((folder / "audit.json").read_text(encoding="utf8"))
     assert design["ready"] and audit["measured"] and audit["office_evidence"]
+    request = json.loads((folder / "vision-request.json").read_text(encoding="utf8"))
+    board = call(tmp_path, "refine_slide_design", **request)
+    assert board.status == "needs_review" and not request["auto_sample"]
+    deck = json.loads((folder / "deck-vision-request.json").read_text(encoding="utf8"))
+    overview = call(tmp_path, "refine_deck_design", **deck)
+    assert overview.phase == "overview" and not deck["auto_sample"]
+    assert len(deck["evidence_ids"]) == len(deck["sources"]) == len(design["pages"])
     assert all(p["contrast_checks"] and p["office_delta"] is not None for p in audit["pages"])
     assert all(p["smallest_pt"] >= 16 for p in audit["pages"])
     assert not any(f["code"] == "weak_contrast" for f in audit["findings"])

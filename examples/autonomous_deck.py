@@ -1,6 +1,7 @@
 """Replay the same simulated business brief with and without visual alternatives."""
 
 import argparse
+import json
 import shutil
 from copy import deepcopy
 from pathlib import Path
@@ -92,6 +93,48 @@ def run(root, classic=False):
     call("export_pptx", **ws)
     review = call("audit_deck_design", **ws)
     (folder / "audit.json").write_text(review.model_dump_json(indent=2), encoding="utf8")
+    # Ready for a host to review. Preparing the request never calls a model.
+    chosen = design.pages[1]
+    source = pages[1] | {
+        "theme": design.theme,
+        "layout": chosen.layout,
+        "treatment": chosen.treatment,
+    }
+    request = {
+        **ws,
+        "position": 2,
+        "expected_revision": review.pages[1].revision,
+        "evidence_id": review.pages[1].evidence_id,
+        "goal": "让决策者先看到试点的出仓目标，再比较原始耗时和验证周期。",
+        "include_neighbors": True,
+        "source": source,
+        "max_rounds": 2,
+        "auto_sample": False,
+    }
+    (folder / "vision-request.json").write_text(
+        json.dumps(request, ensure_ascii=False, indent=2), encoding="utf8"
+    )
+    deck_request = {
+        **ws,
+        "goal": "让决策者看懂试点目标、操作变化和批准条件，保持页面节奏和重点清晰。",
+        "evidence_ids": [p.evidence_id for p in review.pages],
+        "sources": [
+            page
+            | {
+                "layout": d.layout,
+                "theme": design.theme,
+                "treatment": d.treatment,
+                "placement": d.placement.model_dump() if d.placement else None,
+            }
+            for page, d in zip(pages, design.pages, strict=True)
+        ],
+        "max_pages": 3,
+        "max_rounds": 2,
+        "auto_sample": False,
+    }
+    (folder / "deck-vision-request.json").write_text(
+        json.dumps(deck_request, ensure_ascii=False, indent=2), encoding="utf8"
+    )
     return folder
 
 
