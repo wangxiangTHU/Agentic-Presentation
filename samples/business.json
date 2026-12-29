@@ -1,0 +1,208 @@
+{
+  "industry": "finance",
+  "occasion": "review",
+  "pages": [
+    {
+      "content": {
+        "title": "二季度渠道经营复盘",
+        "kicker": "零售事业部　 /　经营会议",
+        "subtitle": "收入高于预算，毛利仍差 18 万元"
+      },
+      "tags": [
+        "cover"
+      ],
+      "source_note": "模拟经营数据，金额均以人民币万元计。",
+      "evidence": [],
+      "source_claim_ids": []
+    },
+    {
+      "content": {
+        "title": "收入超额，毛利没有跟上",
+        "items": [
+          {
+            "heading": "销售收入",
+            "body": "预算 1,200 万元",
+            "value": "1,260 万元"
+          },
+          {
+            "heading": "毛利额",
+            "body": "预算 420 万元",
+            "value": "402 万元"
+          },
+          {
+            "heading": "毛利率",
+            "body": "预算 35.0%",
+            "value": "31.9%"
+          }
+        ]
+      },
+      "tags": [
+        "kpi"
+      ],
+      "evidence": [],
+      "source_claim_ids": []
+    },
+    {
+      "content": {
+        "title": "电商贡献了最大的毛利缺口",
+        "table": {
+          "headers": [
+            "渠道",
+            "收入预算",
+            "实际收入",
+            "毛利预算",
+            "实际毛利"
+          ],
+          "rows": [
+            [
+              "直营店",
+              "480",
+              "512",
+              "192",
+              "200"
+            ],
+            [
+              "经销商",
+              "300",
+              "295",
+              "90",
+              "84"
+            ],
+            [
+              "电商",
+              "260",
+              "290",
+              "91",
+              "67"
+            ],
+            [
+              "团购",
+              "100",
+              "107",
+              "30",
+              "32"
+            ],
+            [
+              "其他",
+              "60",
+              "56",
+              "17",
+              "19"
+            ]
+          ],
+          "highlight_row": 3
+        }
+      },
+      "tags": [
+        "table"
+      ],
+      "source_note": "单位为万元。收入与毛利按同一订单的确认日期入账。",
+      "evidence": [],
+      "source_claim_ids": []
+    },
+    {
+      "content": {
+        "title": "五个渠道合计少了 18 万元毛利",
+        "unit": "万元",
+        "charts": [
+          {
+            "heading": "毛利预算",
+            "points": [
+              {
+                "label": "直营店",
+                "value": 192.0
+              },
+              {
+                "label": "经销商",
+                "value": 90.0
+              },
+              {
+                "label": "电商",
+                "value": 91.0
+              },
+              {
+                "label": "团购",
+                "value": 30.0
+              },
+              {
+                "label": "其他",
+                "value": 17.0
+              }
+            ]
+          },
+          {
+            "heading": "实际毛利",
+            "points": [
+              {
+                "label": "直营店",
+                "value": 200.0
+              },
+              {
+                "label": "经销商",
+                "value": 84.0
+              },
+              {
+                "label": "电商",
+                "value": 67.0
+              },
+              {
+                "label": "团购",
+                "value": 32.0
+              },
+              {
+                "label": "其他",
+                "value": 19.0
+              }
+            ]
+          }
+        ]
+      },
+      "tags": [
+        "dual",
+        "可加总"
+      ],
+      "source_note": "五个渠道互斥，合计毛利从预算 420 万元降至实际 402 万元。",
+      "evidence": [],
+      "source_claim_ids": []
+    },
+    {
+      "content": {
+        "title": "先核查电商促销的真实成本",
+        "subtitle": "电商毛利低于预算 24 万元",
+        "items": [
+          {
+            "heading": "促销折扣",
+            "body": "按商品核对折扣和补贴的承担方。"
+          },
+          {
+            "heading": "退款归属",
+            "body": "把跨月退款匹配到原始订单。"
+          },
+          {
+            "heading": "履约支出",
+            "body": "分开统计平台佣金和仓配费用。"
+          }
+        ]
+      },
+      "tags": [
+        "focus"
+      ],
+      "evidence": [],
+      "source_claim_ids": []
+    },
+    {
+      "content": {
+        "title": "下周复核促销预算",
+        "subtitle": "渠道负责人提交订单明细，财务核完后再决定是否续投。"
+      },
+      "tags": [
+        "closing"
+      ],
+      "evidence": [],
+      "source_claim_ids": []
+    }
+  ],
+  "theme": "consulting",
+  "accent": "#006455",
+  "direction": "briefing"
+}

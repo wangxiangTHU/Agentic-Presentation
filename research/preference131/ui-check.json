@@ -1,0 +1,8 @@
+{
+  "ui": "TemplateLab",
+  "tested_in_isolated_copy": true,
+  "compact_view": "结论与依据｜标题框按左、上、宽、高的百分比表示。\n比较式标题(5,6,74,11)，29个文本框，依据含口径、基准。\n主题式标题(55,26,40,13)，12个文本框，依据含口径。\n主题式标题(5,14,90,11)，25个文本框，依据含口径。\n样本常接结论与依据页。",
+  "details": true,
+  "enabled_then_disabled": true,
+  "reloaded": 8
+}

@@ -1,0 +1,165 @@
+{
+  "industry": "manufacturing",
+  "occasion": "pitch",
+  "pages": [
+    {
+      "content": {
+        "title": "分拣线交付与验收",
+        "kicker": "工程交付　 /　联调评审",
+        "subtitle": "先验证异常件，再决定下一班是否接线",
+        "image": "aisle.jpg"
+      },
+      "tags": [
+        "cover"
+      ],
+      "source_note": "模拟项目，配图为场景示意。",
+      "evidence": [],
+      "source_claim_ids": []
+    },
+    {
+      "content": {
+        "title": "异常件要有独立去向",
+        "kicker": "现场复核",
+        "subtitle": "条码无法识别时，包裹进入复核位。只有补录编号并核对原单后，才能重新送回主线。",
+        "image": "pick.jpg"
+      },
+      "tags": [
+        "split"
+      ],
+      "evidence": [],
+      "source_claim_ids": []
+    },
+    {
+      "content": {
+        "title": "四次交接都要留下记录",
+        "items": [
+          {
+            "heading": "来料登记",
+            "body": "核对箱码与订单号，生成当班清单。"
+          },
+          {
+            "heading": "分拣测试",
+            "body": "分别投放正常件和异常件。"
+          },
+          {
+            "heading": "异常核验",
+            "body": "检查每个异常件的复核去向。"
+          },
+          {
+            "heading": "签署交付",
+            "body": "双方核对记录后签署交接单。"
+          }
+        ]
+      },
+      "tags": [
+        "steps"
+      ],
+      "evidence": [],
+      "source_claim_ids": []
+    },
+    {
+      "content": {
+        "title": "先解决影响整线的异常",
+        "items": [
+          {
+            "heading": "扫码器离线",
+            "body": "恢复连接后重测"
+          },
+          {
+            "heading": "分流控制失效",
+            "body": "暂停接线并通知工程组"
+          },
+          {
+            "heading": "标签位置偏移",
+            "body": "调整后抽查十件"
+          },
+          {
+            "heading": "报表字段缺失",
+            "body": "记录工单并指定补交时间"
+          }
+        ],
+        "axes": {
+          "columns": [
+            "可现场复位",
+            "需工程支持"
+          ],
+          "rows": [
+            "阻断主线",
+            "不阻断主线"
+          ]
+        }
+      },
+      "tags": [
+        "matrix"
+      ],
+      "evidence": [],
+      "source_claim_ids": []
+    },
+    {
+      "content": {
+        "title": "复核记录还缺两条",
+        "table": {
+          "headers": [
+            "验收项",
+            "要求",
+            "实测",
+            "责任组",
+            "状态"
+          ],
+          "rows": [
+            [
+              "来料登记",
+              "100 件",
+              "100 件",
+              "仓管",
+              "通过"
+            ],
+            [
+              "异常分流",
+              "10 件",
+              "10 件",
+              "联调",
+              "通过"
+            ],
+            [
+              "复核留痕",
+              "10 条",
+              "8 条",
+              "质量",
+              "待补"
+            ],
+            [
+              "交接签字",
+              "2 人",
+              "2 人",
+              "项目",
+              "通过"
+            ]
+          ],
+          "highlight_row": 3
+        }
+      },
+      "tags": [
+        "table"
+      ],
+      "source_note": "数据取自模拟联调批次。异常件包含在来料总数中。",
+      "evidence": [],
+      "source_claim_ids": []
+    },
+    {
+      "content": {
+        "title": "补齐记录后再签收",
+        "subtitle": "质量组补交两条记录，联调组复测后由双方确认。",
+        "image": "truck.jpg"
+      },
+      "tags": [
+        "closing"
+      ],
+      "evidence": [],
+      "source_claim_ids": []
+    }
+  ],
+  "theme": "tech",
+  "accent": "#205B78",
+  "direction": "briefing"
+}

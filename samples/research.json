@@ -1,0 +1,146 @@
+{
+  "industry": "research",
+  "occasion": "defense",
+  "pages": [
+    {
+      "content": {
+        "title": "室内导视的阅读距离",
+        "kicker": "视觉传达研究　 /　论文答辩",
+        "subtitle": "符号大小与识读距离的重复测量"
+      },
+      "tags": [
+        "cover"
+      ],
+      "source_note": "模拟实验，仅展示研究方法与表达。",
+      "evidence": [],
+      "source_claim_ids": []
+    },
+    {
+      "content": {
+        "title": "每位参与者完成三种字号的测试",
+        "items": [
+          {
+            "heading": "观察对象",
+            "body": "24 位参与者均完成三轮测量，顺序随机。"
+          },
+          {
+            "heading": "测试条件",
+            "body": "固定照明、材质和观察方向，只改变字符高度。"
+          },
+          {
+            "heading": "距离记录",
+            "body": "从远处走近，首次正确读出字符时记录距离。"
+          }
+        ]
+      },
+      "tags": [
+        "cards"
+      ],
+      "evidence": [],
+      "source_claim_ids": []
+    },
+    {
+      "content": {
+        "title": "字符越高，识读距离的中位数越远",
+        "table": {
+          "headers": [
+            "字高",
+            "样本量",
+            "下四分位",
+            "中位数",
+            "上四分位"
+          ],
+          "rows": [
+            [
+              "20 mm",
+              "24",
+              "2.2",
+              "2.6",
+              "3.1"
+            ],
+            [
+              "30 mm",
+              "24",
+              "3.4",
+              "4.1",
+              "4.8"
+            ],
+            [
+              "40 mm",
+              "24",
+              "4.3",
+              "5.2",
+              "6.0"
+            ]
+          ],
+          "highlight_row": 2
+        }
+      },
+      "tags": [
+        "table"
+      ],
+      "source_note": "识读距离单位为米。区间为四分位范围，三行来自同一组参与者。",
+      "evidence": [],
+      "source_claim_ids": []
+    },
+    {
+      "content": {
+        "title": "测量结果能回答哪些问题？",
+        "items": [
+          {
+            "heading": "能够说明",
+            "body": "在本次室内条件下，三种字高的识读距离分布不同。"
+          },
+          {
+            "heading": "尚未验证",
+            "body": "走动速度和斜向观察会改变结果，现有记录无法估计幅度。"
+          }
+        ]
+      },
+      "tags": [
+        "compare"
+      ],
+      "evidence": [],
+      "source_claim_ids": []
+    },
+    {
+      "content": {
+        "title": "从实验室到真实走廊",
+        "subtitle": "下一轮需要验证观察角度的影响",
+        "items": [
+          {
+            "heading": "保留对照",
+            "body": "保留正面观察条件和原有字号。"
+          },
+          {
+            "heading": "增加角度",
+            "body": "加入侧向观察，顺序对半分配。"
+          },
+          {
+            "heading": "配对分析",
+            "body": "比较每位参与者在两种角度下的差值。"
+          }
+        ]
+      },
+      "tags": [
+        "focus"
+      ],
+      "evidence": [],
+      "source_claim_ids": []
+    },
+    {
+      "content": {
+        "title": "结论限于固定照明与正面观察",
+        "subtitle": "实际安装高度和阅读角度仍需通过走廊试验验证。"
+      },
+      "tags": [
+        "closing"
+      ],
+      "evidence": [],
+      "source_claim_ids": []
+    }
+  ],
+  "theme": "paper",
+  "accent": "#254E9C",
+  "direction": "briefing"
+}

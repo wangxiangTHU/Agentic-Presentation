@@ -6,16 +6,29 @@ from typing import Literal
 
 from agentic_presentation.schemas import PagePlan
 
-from . import artboard, decisions
+from . import artboard, decisions, finance, industrial
 from .academy import AcademicPage, mix, underlays
 from .atomic import H, W
 from .atomic_catalog import LAYOUTS
 from .composition import line_count, text_height
+from .press.brief import LABELS as STUDIO_LABELS
 
 VENDOR = Path(__file__).resolve().parents[1] / "vendor"
-Direction = Literal["auto", "editorial", "diagram", "minimal", "briefing", "journal", "keynote"]
+Direction = Literal[
+    "auto",
+    "editorial",
+    "diagram",
+    "minimal",
+    "briefing",
+    "journal",
+    "keynote",
+    "industrial",
+    "annual",
+]
 DIRECTIONS = {
     "智能选择": "auto",
+    "经营年报": "annual",
+    "科技画册": "industrial",
     "摄影画册": "editorial",
     "图形叙事": "diagram",
     "简洁汇报": "minimal",
@@ -35,6 +48,9 @@ SLIDEV = {
     "bricks-quote": "bricks/page-4.svg",
 }
 LABELS = {
+    **STUDIO_LABELS,
+    **{"report-" + k: v for k, v in finance.SPEC.items()},
+    **{"industrial-" + k: v for k, v in industrial.NAMES.items()},
     **artboard.MODES,
     **decisions.LABELS,
     "antv-steps": "阶梯流程",

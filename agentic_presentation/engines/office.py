@@ -1,11 +1,27 @@
 """Round trip only locally generated files, never arbitrary uploads."""
 
+import json
 import subprocess
 import sys
 import tempfile
 from pathlib import Path
 
 from PIL import Image, ImageChops, ImageStat
+
+
+def measure_page(slide):
+    """For native text frames use the final glyph bounds, in PowerPoint points."""
+    data = {}
+    for shape in slide.Shapes:
+        if shape.Type != 17:
+            continue
+        t = shape.TextFrame2.TextRange
+        if not t.Text.strip():
+            continue
+        data[shape.Name] = [
+            round(v, 3) for v in (t.BoundLeft, t.BoundTop, t.BoundWidth, t.BoundHeight)
+        ]
+    return data
 
 
 def _powerpoint(path: Path, outputs: list[Path], size: tuple[int, int]) -> None:
@@ -19,8 +35,15 @@ def _powerpoint(path: Path, outputs: list[Path], size: tuple[int, int]) -> None:
         try:
             if deck.Slides.Count != len(outputs):
                 raise ValueError("PowerPoint page count mismatch")
+            pages = []
             for number, output in enumerate(outputs, 1):
-                deck.Slides(number).Export(str(output), "PNG", *size)
+                slide = deck.Slides(number)
+                slide.Export(str(output), "PNG", *size)
+                try:
+                    pages.append(measure_page(slide))
+                except (AttributeError, RuntimeError, pythoncom.com_error):
+                    pages.append(None)
+            path.with_suffix(".bounds.json").write_text(json.dumps(pages), encoding="utf8")
         finally:
             deck.Close()
             del deck
@@ -74,7 +97,7 @@ def roundtrip(path: Path, outputs: list[Path], size: tuple[int, int], backend: s
             ],
             stdin=subprocess.DEVNULL,
             check=True,
-            timeout=45,
+            timeout=45 + 3 * len(outputs),
             capture_output=True,
         )
     elif backend == "libreoffice":

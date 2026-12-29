@@ -178,10 +178,28 @@ def export_pptx(folder: Path, request: Workspace) -> Exported:
         path = render_presentation(
             [p.slide for p in items], Path(temp) / "answer.pptx", folder / "assets"
         )
+        trace = safe_child(folder, "content-trace.json")
+        if trace.is_file():
+            import json
+
+            from pptx import Presentation
+
+            rows = json.loads(trace.read_text(encoding="utf8"))["pages"]
+            prs = Presentation(path)
+            for row, page in zip(rows, prs.slides, strict=True):
+                if row.get("notes") and any(
+                    s.has_text_frame and "".join(s.text.split()) == "".join(row["title"].split())
+                    for s in page.shapes
+                ):
+                    page.notes_slide.notes_text_frame.text = row["notes"]
+            prs.save(path)
         if backend:
             first = items[0].slide
             outputs = [Path(temp) / f"office-{i + 1}.png" for i in range(len(items))]
             roundtrip(path, outputs, (round(first.width * 96), round(first.height * 96)), backend)
+            evidence = path.with_suffix(".bounds.json")
+            if evidence.exists():
+                evidence.replace(qa(folder, "office-bounds.json"))
             pairs = []
             for i, output in enumerate(outputs, 1):
                 pair = qa(folder, f"pair-{i}.png")

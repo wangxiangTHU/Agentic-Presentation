@@ -176,6 +176,8 @@ Font = Annotated[str, Field(pattern=r"^[\w -]{1,64}$")]
 
 
 class TextFrame(Frame):
+    unit_scale: float = Field(1, ge=0.42, le=1)
+    emphasis: tuple[Copy, Color] | None = None
     vertical: bool = False
     tracking_em: float = Field(0, ge=0, le=0.2)
     font_family: Font | None = None
@@ -204,7 +206,41 @@ class PhotoFrame(Frame, ImagePlacement):
 FADE_STOPS = ((0, 1.0), (40, 0.81), (80, 0.12), (100, 0.0))
 
 
+class Material(StrictModel):
+    radial: bool = False
+    geometry: Literal["rect", "ellipse", "orbit"] = "rect"
+    stops: list[tuple[Unit, Color]] | None = Field(None, min_length=2, max_length=8)
+    angle: int = Field(0, ge=0, lt=360)
+    shadow: Color | None = None
+
+    @model_validator(mode="after")
+    def ordered(self):
+        if self.stops and any(a[0] >= b[0] for a, b in zip(self.stops, self.stops[1:])):
+            raise ValueError("Gradient positions must increase")
+        return self
+
+
 class Surface(Frame):
+    material: Material | None = None
+
+    @model_validator(mode="after")
+    def compatible(self):
+        if self.material and (
+            self.fade_from
+            or (
+                self.contour
+                and (
+                    self.material.geometry != "rect"
+                    or self.material.radial
+                    or self.material.shadow
+                    or not self.material.stops
+                    or self.radius
+                )
+            )
+        ):
+            raise ValueError("Custom contours accept linear gradients only")
+        return self
+
     contour: list[tuple[Unit, Unit]] | None = Field(None, min_length=3, max_length=160)
     opacity: Unit = 1
     fade_from: Literal["left", "right", "top", "bottom"] | None = None
@@ -354,6 +390,9 @@ class ElementType(StrEnum):
 
 
 class SlideElement(ImagePlacement):
+    emphasis: tuple[Copy, Color] | None = None
+    unit_scale: float = Field(1, ge=0.42, le=1)
+    material: Material | None = None
     contour: list[tuple[Unit, Unit]] | None = Field(None, min_length=3, max_length=160)
     opacity: Unit = 1
     fade_from: Literal["left", "right", "top", "bottom"] | None = None

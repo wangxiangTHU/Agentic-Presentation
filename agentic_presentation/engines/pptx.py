@@ -68,6 +68,65 @@ def _shade(shape, item):
     )
 
 
+def _material(shape, item):
+    mat = item.material
+    props = shape._element.spPr
+    if mat.geometry == "orbit":
+        shape.fill.background()
+        shape.line.color.rgb = _rgb(item.fill)
+        shape.line.width = Pt(0.8)
+        dash = OxmlElement("a:prstDash")
+        dash.set("val", "sysDash")
+        props.ln.append(dash)
+    elif mat.stops:
+        grad = OxmlElement("a:gradFill")
+        group = OxmlElement("a:gsLst")
+        grad.append(group)
+        for pos, rgb in mat.stops:
+            stop = OxmlElement("a:gs")
+            stop.set("pos", str(round(pos * 100000)))
+            clr = OxmlElement("a:srgbClr")
+            clr.set("val", rgb[1:])
+            alpha = OxmlElement("a:alpha")
+            alpha.set("val", str(round(item.opacity * 100000)))
+            clr.append(alpha)
+            stop.append(clr)
+            group.append(stop)
+        if mat.radial:
+            line = OxmlElement("a:path")
+            line.set("path", "circle")
+            pos = OxmlElement("a:fillToRect")
+            pos.attrib.update({"l": "30000", "t": "72000", "r": "70000", "b": "28000"})
+            line.append(pos)
+        else:
+            line = OxmlElement("a:lin")
+            line.attrib.update({"ang": str(60000 * mat.angle), "scaled": "0"})
+        grad.append(line)
+        props.replace(props.solidFill, grad)
+    if mat.shadow:
+        effects = props.find("{*}effectLst")
+        if effects is None:
+            effects = OxmlElement("a:effectLst")
+            props.insert_element_before(effects, "a:scene3d", "a:sp3d", "a:extLst")
+        shadow = OxmlElement("a:outerShdw")
+        shadow.attrib.update(
+            {
+                "blurRad": str(Pt(30 if mat.radial else 16)),
+                "dist": str(Pt(16 if mat.radial else 6)),
+                "dir": "8100000" if mat.radial else "5400000",
+                "algn": "ctr",
+                "rotWithShape": "0",
+            }
+        )
+        tint = OxmlElement("a:srgbClr")
+        tint.set("val", mat.shadow[1:])
+        alpha = OxmlElement("a:alpha")
+        alpha.set("val", "37000" if mat.radial else "18500")
+        tint.append(alpha)
+        shadow.append(tint)
+        effects.append(shadow)
+
+
 def render_presentation(
     slides: list[SlideIR], output: str | Path, assets: Path | None = None
 ) -> Path:
@@ -92,7 +151,24 @@ def render_presentation(
                 frame.vertical_anchor = MSO_ANCHOR.TOP
                 frame.margin_left = frame.margin_right = frame.margin_top = frame.margin_bottom = 0
                 paragraph = frame.paragraphs[0]
-                paragraph.text = item.text or ""
+                if item.unit_scale < 1 and not item.emphasis:
+                    from .type_runs import metric_runs
+
+                    for part, scale in metric_runs(item.text, item.unit_scale):
+                        run = paragraph.add_run()
+                        run.text = part
+                        run.font.size = Pt(item.font_size * scale)
+                elif item.emphasis:
+                    word, tone = item.emphasis
+                    before, found, after = item.text.partition(word)
+                    for part, marked in [(before, False), (found, True), (after, False)]:
+                        if part:
+                            run = paragraph.add_run()
+                            run.text = part
+                            if marked:
+                                run.font.color.rgb = _rgb(tone)
+                else:
+                    paragraph.text = item.text or ""
                 paragraph.alignment = {
                     "left": PP_ALIGN.LEFT,
                     "center": PP_ALIGN.CENTER,
@@ -147,8 +223,10 @@ def render_presentation(
                     )
             elif item.type == ElementType.RECT:
                 kind = MSO_SHAPE.ROUNDED_RECTANGLE if item.radius else MSO_SHAPE.RECTANGLE
+                if item.material and item.material.geometry != "rect":
+                    kind = MSO_SHAPE.OVAL
                 shape = slide.shapes.add_shape(kind, x, y, w, h)
-                if item.radius:
+                if item.radius and kind == MSO_SHAPE.ROUNDED_RECTANGLE:
                     shape.adjustments[0] = min(0.5, item.radius / min(item.width, item.height))
                 if item.contour:
                     _contour(shape, item.contour)
@@ -163,6 +241,8 @@ def render_presentation(
                         shape._element.spPr.solidFill.srgbClr.append(alpha)
                 shape.line.fill.background()
                 shape.shadow.inherit = False
+                if item.material:
+                    _material(shape, item)
             else:
                 shape = slide.shapes.add_connector(MSO_CONNECTOR.STRAIGHT, x, y, x + w, y + h)
                 shape.line.width = Pt(model.tokens.line_pt)

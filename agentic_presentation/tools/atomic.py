@@ -595,6 +595,10 @@ class Page:
     def table(self):
         t, m = self.t, self.m
         self.top()
+        if self.c.unit:
+            self.text(
+                "unit", self.c.unit, m, 1.51, self.w, 0.34, 15, ink=t.secondary, align="right"
+            )
         data = self.c.table
         w = self.w / len(data.headers)
         h = (H - m - 1.87) / (len(data.rows) + 1)

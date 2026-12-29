@@ -1,0 +1,108 @@
+{
+  "scenes": {
+    "年终总结-v10": {
+      "text_boxes": 111,
+      "other_shapes": 71,
+      "repeated": 6,
+      "ink_pct": 17.23
+    },
+    "年终总结-v11": {
+      "text_boxes": 109,
+      "other_shapes": 67,
+      "repeated": 4,
+      "ink_pct": 18.72
+    },
+    "年初规划-v10": {
+      "text_boxes": 158,
+      "other_shapes": 95,
+      "repeated": 10,
+      "ink_pct": 12.94
+    },
+    "年初规划-v11": {
+      "text_boxes": 152,
+      "other_shapes": 86,
+      "repeated": 3,
+      "ink_pct": 9.92
+    },
+    "管理层简报-v10": {
+      "text_boxes": 110,
+      "other_shapes": 66,
+      "repeated": 6,
+      "ink_pct": 16.84
+    },
+    "管理层简报-v11": {
+      "text_boxes": 101,
+      "other_shapes": 28,
+      "repeated": 1,
+      "ink_pct": 4.82
+    },
+    "研究答辩-v10": {
+      "text_boxes": 59,
+      "other_shapes": 40,
+      "repeated": 2,
+      "ink_pct": 34.48
+    },
+    "研究答辩-v11": {
+      "text_boxes": 59,
+      "other_shapes": 40,
+      "repeated": 2,
+      "ink_pct": 34.48
+    }
+  },
+  "coverage": {
+    "年终总结": {
+      "eligible": 44,
+      "voted": 19,
+      "abstained": 25,
+      "unscored": 0
+    },
+    "年初规划": {
+      "eligible": 50,
+      "voted": 24,
+      "abstained": 26,
+      "unscored": 0
+    },
+    "管理层简报": {
+      "eligible": 80,
+      "voted": 40,
+      "abstained": 40,
+      "unscored": 0
+    },
+    "研究答辩": {
+      "eligible": 29,
+      "voted": 0,
+      "abstained": 0,
+      "unscored": 29
+    }
+  },
+  "v10": {
+    "same_body_layout": [
+      3,
+      4,
+      5,
+      6,
+      7
+    ],
+    "ink_similarity": [
+      0.8541,
+      0.9995,
+      0.9999,
+      1.0,
+      0.9996,
+      1.0
+    ],
+    "mean": 0.9755
+  },
+  "v11": {
+    "same_body_layout": [],
+    "ink_similarity": [
+      0.3224,
+      0.2568,
+      0.3164,
+      0.3216,
+      0.4242,
+      0.4029
+    ],
+    "mean": 0.3407
+  }
+}

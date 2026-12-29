@@ -1,0 +1,22 @@
+{
+  "inner_margin": 0.0332,
+  "rail_width": 0.18,
+  "rail_gap": 0.0241,
+  "strip_height": 0.3323,
+  "mosaic_width": 0.5183,
+  "orbit_diameter": 0.5702,
+  "loop_diameter": 0.3368,
+  "satellite_diameter": 0.4549,
+  "bridge_top": 0.6027,
+  "column_gap": 0.0349,
+  "activity": {
+    "rail": 0.7619,
+    "ribbon": 0.7024,
+    "orbit": 0.7143,
+    "satellite": 0.7738,
+    "mosaic": 0.7738,
+    "bridge": 0.7619,
+    "columns": 0.5714,
+    "loop": 0.5952
+  }
+}

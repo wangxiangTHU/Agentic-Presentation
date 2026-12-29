@@ -25,7 +25,22 @@ from agentic_presentation.schemas import (
     Subject,
 )
 
-from . import academy, artboard, body, open_design, sectors, studio_lab
+from . import (
+    academy,
+    aesthetics,
+    artboard,
+    body,
+    design_checks,
+    finance,
+    industrial,
+    office_grid,
+    open_design,
+    planner,
+    playbook,
+    public_patterns,
+    sectors,
+    studio_lab,
+)
 from . import decisions as library
 from . import design_grammar as grammar
 from .atomic import Compose, compose_atomic_slide
@@ -36,12 +51,17 @@ from .editorial import editorial, paired, unit_size
 from .freeform import contrast
 from .pages import evaluate
 from .preflight import Preflight, check_page
+from .press import brief as direction_plan
+from .press import compile as press
 from .visual import probe, reading, rgb
-from .workspace import Empty, Workspace, browser_path, safe_child, task
+from .workspace import Empty, FileName, Workspace, browser_path, safe_child, task
 
 
 class RawPage(StrictModel):
     content: AtomicContent
+    gallery: list[FileName] | None = Field(None, min_length=1, max_length=4)
+    relations: list[industrial.Relation] | None = Field(None, min_length=4, max_length=6)
+    metric: industrial.Metric | None = None
     tags: list[str] = Field(default_factory=list, max_length=12)
     source_note: str | None = Field(None, max_length=48, min_length=1, pattern=r"\S")
     slide_id: Identifier | None = None
@@ -57,6 +77,8 @@ Choice = ThemeKey | Literal["auto", "ink", "paper", "vermilion", "cobalt"] | The
 
 class Story(sectors.Context):
     pages: list[RawPage] = Field(min_length=1, max_length=50)
+    engine: Literal["auto", "classic"] = "auto"
+    vision: Literal["auto", "required", "off"] = "auto"
     theme: Choice = "auto"
     style: Identifier | None = None
     accent: Color | None = None
@@ -64,10 +86,12 @@ class Story(sectors.Context):
 
 
 class AutoRequest(Story, Workspace):
+    develop_content: bool = False
     keep_candidates: bool = False
 
 
 class Trial(StrictModel):
+    checks: dict[str, dict[str, str]] = Field(default_factory=dict)
     variant: str
     thumbnail: str | None = None
     candidate: PagePlan | None = None
@@ -91,6 +115,7 @@ class Trial(StrictModel):
 
 
 class PageChoice(StrictModel):
+    design_brief: dict[str, str | int] | None = None
     advice: grammar.Advice | None = None
     layout: str
     selected: str
@@ -100,6 +125,7 @@ class PageChoice(StrictModel):
 
 
 class AutoResult(StrictModel):
+    repairs: list[dict[str, str | int]] = Field(default_factory=list)
     theme: ThemeTokens
     pages: list[PageChoice]
     renders: int
@@ -109,7 +135,7 @@ class AutoResult(StrictModel):
 def photo_theme(folder, pages):
     # One color decision for the whole deck. Equal samples per distinct photo.
     bins = Counter()
-    names = dict.fromkeys(r.content.image for r in pages if r.content.image)
+    names = dict.fromkeys(name for r in pages for name in industrial.assets(r))
     for index, name in enumerate(names):
         local = Counter()
         path = safe_child(folder / "assets", name)
@@ -251,10 +277,9 @@ def inputs(folder, pages, *, asset_root=None):
             raise ValueError(f"Page {i}: single line required for source_note")
         if (row.placement or row.subject) and not row.content.image:
             raise ValueError(f"Page {i}: missing image slot")
-        if row.content.image:
-            path = safe_child(
-                asset_root if asset_root is not None else folder / "assets", row.content.image
-            )
+        industrial.validate(keys[0], row)
+        for asset in industrial.assets(row):
+            path = safe_child(asset_root if asset_root is not None else folder / "assets", asset)
             if not path.is_file():
                 raise ValueError(f"Page {i}: missing {path.name}")
         selected.append(
@@ -302,7 +327,9 @@ def mix(a, b, bias):
 def project(folder, key, row, t, name, strength):
     if name.startswith(("bleed-", "spread-")) or name in ("tally", "pair"):
         return editorial(row, key, name, t, strength)
-    kw = row.model_dump()
+    if industrial.extended(row):
+        raise ValueError("基础版式不支持组图、总指标或关联项")
+    kw = row.model_dump(exclude={"gallery", "relations", "metric"})
     if name == "reverse":
         # Swap paper and ink as a pair. Keep sufficient text contrast.
         t = t.model_copy(
@@ -315,10 +342,10 @@ def project(folder, key, row, t, name, strength):
                 "on_accent": t.foreground,
             }
         )
-    if name in ("standard", "reverse"):
-        kw["source_note"] = None
-    else:
+    if name not in ("standard", "reverse"):
         kw["treatment"] = name
+    if name not in ("report", "poster", "folio"):
+        kw["source_note"] = None
     plan = compose_atomic_slide(folder, Compose(**kw, theme=t, layout=key)).plan
     if row.source_note and not kw["source_note"]:
         raw = plan.model_dump()
@@ -350,18 +377,24 @@ def assess(slide, browser, trial, photo):
     if errors:
         return ["overflow: " + ", ".join(errors)]
     picture = rgb(png(browser))
+    if trial.variant.startswith("report-"):
+        finance.measure(trial, picture)
     screen = picture.convert("L")
+    from agentic_presentation.template_research import activity
+
+    trial.diagnostics["visual_activity"] = activity(screen)[0]
     values = screen.resize((8, 5))
     trial.signature = tuple(values.getpixel((x, y)) for y in range(5) for x in range(8))
     trial.brightness = round(sum(trial.signature) / len(trial.signature) / 255, 3)
     texts = [e for e in slide.elements if e.type == "text"]
     if photo is not None and not trial.variant.startswith(
-        ("bleed-", "edu", "apple-photo", "keynote-")
+        ("bleed-", "edu", "apple-photo", "keynote-", "industrial-")
     ):
         # No text overlays in these candidates. Skip re-encoding the picture in glyph masks.
         browser.evaluate("()=>{document.images[0].style.visibility='hidden'}")
     samples = probe(browser, slide)
     checks = [reading(e, samples[e.id], e.color) for e in texts]
+    checks.extend(reading(e, samples[e.id], e.emphasis[1]) for e in texts if e.emphasis)
     trial.contrast_min = min((v.p10 or 0 for v in checks), default=0)
     weak = [v.id for v in checks if v.weak]
     if weak:
@@ -429,20 +462,6 @@ def assess(slide, browser, trial, photo):
             )
             score -= min(8, rough / 5)
             trial.reasons.append(f"标题下方明暗变化 {rough:.1f}")
-    if trial.variant == "pair":
-        score += 4
-        trial.reasons.append("同单位双指标并列，其他单位降低字号")
-    if trial.variant == "tally":
-        score += 3
-        trial.reasons.append("等量刻度可精确表示全部数值")
-    if trial.variant == "tally" and trial.layout == "chart" and len(texts) > 9:
-        score -= 2
-    if trial.variant == "reverse":
-        # Default to a stable reading surface for information-heavy pages.
-        if trial.layout in ("quote", "focus"):
-            score += 2
-        else:
-            score -= 8
     if trial.thumbnail is not None:
         picture.thumbnail((480, 270), Image.Resampling.LANCZOS)
         with BytesIO() as data:
@@ -483,6 +502,7 @@ def evaluate_trial(
                 trial.reasons.append("按主体边界修正照片焦点")
             if review.image_fit:
                 kept = min(review.image_fit.values())
+                trial.diagnostics["photo_retained"] = kept
                 trial.reasons.append(f"原图保留 {kept:.0%}")
                 trial.score = round(trial.score - (1 - kept) * 9, 2)
             return plan
@@ -493,6 +513,8 @@ def evaluate_trial(
 
 
 def repeat_cost(a, b):
+    if "zone" in a.metrics and "zone" in b.metrics:
+        return aesthetics.transition(a, b)
     same_tone = abs(a.brightness - b.brightness) < 0.17
     if a.layout == "divider" or b.layout == "divider":
         return 0 if not same_tone else 1
@@ -557,7 +579,25 @@ def sequence(rows):
 
 
 def best_sequence(rows):
-    """Exact dynamic programming on adjacent page pairs. Stable tie order."""
+    """Keep one extra page of visual history for the photo/diagram collection."""
+    if any(t.variant.startswith("industrial-") for row in rows for t in row):
+        states = {(None, j): (t.score, [j]) for j, t in enumerate(rows[0])}
+        for i, row in enumerate(rows[1:], 1):
+            new = {}
+            for (prior, prev), (score, path) in states.items():
+                last = rows[i - 1][prev]
+                for j, t in enumerate(row):
+                    penalty = repeat_cost(last, t)
+                    if t.variant.startswith("industrial-") and t.group != "structure":
+                        if last.variant == t.variant:
+                            penalty += 9
+                        elif prior is not None and rows[i - 2][prior].variant == t.variant:
+                            penalty += 5
+                    value = score + t.score - penalty
+                    if (prev, j) not in new or value > new[prev, j][0]:
+                        new[prev, j] = (value, [*path, j])
+            states = new
+        return max(states.values(), key=lambda pair: pair[0])
     choices = [(t.score, [i]) for i, t in enumerate(rows[0])]
     for earlier, now in itertools.pairwise(rows):
         choices = [
@@ -578,6 +618,10 @@ def compose_deck(folder: Path, request: AutoRequest) -> AutoResult:
     spec = task(folder)
     if spec.aspect != "16:9" or spec.slide_count != len(request.pages):
         raise ValueError("Provide one page per position in a 16:9 workspace")
+    if request.develop_content:
+        from ..insights import enrich
+
+        request, _ = enrich(request)
     sources = inputs(folder, request.pages)
     style = lookup(request.style) if request.style else None
     theme = theme_for(folder, request)
@@ -588,6 +632,21 @@ def compose_deck(folder: Path, request: AutoRequest) -> AutoResult:
     decisions = []
     all_trials = []
     plans = []
+    briefs = []
+    commercial = request.occasion in ("annual_review", "annual_plan") or request.direction in (
+        "annual",
+        "briefing",
+    )
+    director = (
+        planner.Engine(
+            request.vision,
+            commercial=commercial,
+            briefing=request.direction == "briefing",
+            industry=request.industry,
+        )
+        if request.engine == "auto"
+        else None
+    )
     with browser_page(chrome, 40 / 3, 7.5) as browser, studio_lab.Studio(browser) as lab:
         for i, (key, row) in enumerate(sources, 1):
             # Transfer a large local file once per slide, keeping the URL in this offline context.
@@ -598,6 +657,10 @@ def compose_deck(folder: Path, request: AutoRequest) -> AutoResult:
                 with Image.open(path, formats=("JPEG", "PNG")) as src:
                     ratio = src.width / src.height
                 photo = browser.evaluate_handle("src=>src", image_url(path))
+            elif row.gallery:
+                photo = browser.evaluate_handle(
+                    "src=>src", [image_url(safe_child(folder / "assets", f)) for f in row.gallery]
+                )
             variants = []
             viable = []
             # Reuse the existing preflight repair rules for all variants.
@@ -606,16 +669,127 @@ def compose_deck(folder: Path, request: AutoRequest) -> AutoResult:
             decisions.append(decision)
             ranked = dict(library.retrieve(key, row.content, row.tags, ratio, request.direction))
             extra = [n for n in decision.alternatives if n not in ranked]
-            evidence_options = sectors.advise(decision, key, row.content, request, ratio)
+            evidence_options = sectors.advise(decision, key, row.content, request, ratio, row.tags)
+            code = next(iter(decision.rule_ids), None)
+            brief = direction_plan.Brief.read(key, row, None, request, code)
+            briefs.append(brief)
+            annual_rule = bool(code and code.startswith(("R", "P")))
+            context = (
+                request.model_copy(update={"direction": "auto"})
+                if request.direction == "industrial" and annual_rule
+                else request
+            )
+            grids = office_grid.options(key, row.content, code, context)
+            studied = public_patterns.options(key, row.content, code, context, row.source_note)
+            decision.alternatives.update(studied)
+            collection = industrial.options(key, row, request.direction)
+            if annual_rule and key == "table":
+                # Dedicated budget reconciliation, project ownership and calendar semantics.
+                collection = {}
+            decision.alternatives.update(collection)
+            reports = finance.options(key, row, code, request)
+            decision.alternatives.update(reports)
+            studio = direction_plan.candidates(key, row, code, request)
+            analytical = direction_plan.analytical(key, row, code, request)
+            decision.alternatives.update(analytical)
+            decision.alternatives.update(studio)
+            typed = {}
+            if (
+                director
+                and not style
+                and not industrial.extended(row)
+                and request.direction in {"annual", "auto"}
+            ):
+                typed = {
+                    "atomic-" + v: v
+                    for v in planner.alternatives(key, bool(row.content.image))
+                    if v != "classic"
+                }
+                decision.alternatives.update({k: "原子版式 · " + v for k, v in typed.items()})
+            from . import learned
+
+            distilled = (
+                learned.eligible(director.library, key, row, brief.intent)
+                if director
+                and not style
+                and not industrial.extended(row)
+                and request.direction != "industrial"
+                else {}
+            )
+            decision.alternatives.update(
+                {k: "单页蒸馏 · " + learned.NAMES[k.removeprefix("learned-")] for k in distilled}
+            )
             names = (
-                ([style["id"]] if style else [])
+                list(reports)
+                + list(collection)
+                + ([style["id"]] if style else [])
                 + list(evidence_options)
+                + list(grids)
+                + list(studied)
                 + list(ranked)
                 + extra
                 + decision.candidates
                 + list(options(key, row))
             )
-            for name in dict.fromkeys(names):
+            primary = (
+                direction_plan.portfolio(
+                    [studio, reports, evidence_options, grids, studied, ranked], 6
+                )
+                if studio
+                else []
+            )
+            for name in dict.fromkeys([*primary, *distilled, *typed, *studio, *analytical, *names]):
+                if (
+                    studio
+                    and not row.content.image
+                    and key != "chart"
+                    and name not in distilled
+                    and name not in typed
+                    and name not in primary
+                    and name not in studio
+                    and name not in analytical
+                    and sum(
+                        not any(v["status"] == "warn" for v in t.checks.values())
+                        for t, _ in viable
+                        if t.variant not in distilled
+                    )
+                    >= 3
+                ):
+                    break
+                if (
+                    not studio
+                    and name not in distilled
+                    and name not in reports
+                    and name not in analytical
+                    and reports
+                    and request.direction == "annual"
+                    and any(
+                        t.variant in reports
+                        and not any(v["status"] == "warn" for v in t.checks.values())
+                        for t, _ in viable
+                    )
+                ):
+                    continue
+                # A different layout must never discard a required photo or relation.
+                if name not in collection and (
+                    industrial.extended(row)
+                    or (
+                        collection
+                        and viable
+                        and request.direction == "industrial"
+                        and not (
+                            annual_rule
+                            and key in {"kpi", "compare", "table", "chart", "dual", "focus"}
+                        )
+                        and not style
+                        and any(
+                            t.variant in collection
+                            and not any(v["status"] == "warn" for v in t.checks.values())
+                            for t, _ in viable
+                        )
+                    )
+                ):
+                    continue
                 # Never prune an entire family simply because the first two fit.
                 if (
                     name.startswith(("bleed-right", "bleed-bottom", "spread-"))
@@ -626,14 +800,39 @@ def compose_deck(folder: Path, request: AutoRequest) -> AutoResult:
                 if request.direction == "minimal" and name in ("poster", "folio"):
                     continue
                 record = Trial(variant=name, layout=key, group=LAYOUTS[key].group)
-                if request.keep_candidates:
+                if request.keep_candidates or director:
                     record.thumbnail = ""
                 variants.append(record)
                 try:
                     prepared = None
-                    if style and name == style["id"]:
+                    if name in distilled:
+                        prepared = learned.build(
+                            name, distilled[name], key, row, theme, record, i, len(sources), request
+                        )
+                    elif name in typed:
+                        prepared = project(folder, key, row, theme, typed[name], 0)
+                        record.source = "原子版式 · " + typed[name]
+                    elif name in studio or name in analytical:
+                        prepared = press.build(
+                            key, row, name, theme, record, i, len(sources), request
+                        )
+                    elif name in reports:
+                        prepared = finance.build(
+                            key, row, name, theme, record, i, len(sources), request
+                        )
+                    elif name in collection:
+                        prepared = industrial.build(key, row, name, theme, record, i, len(sources))
+                    elif style and name == style["id"]:
                         prepared = academy.build(style, sources, i, theme)
                         record.reasons.append(style["label"] + " · " + style["id"])
+                    elif name in studied:
+                        prepared = public_patterns.build(
+                            key, row, name, theme, record, i, len(sources), request
+                        )
+                    elif name in grids:
+                        prepared = office_grid.build(
+                            key, row, name, theme, record, i, len(sources), request
+                        )
                     elif name in evidence_options:
                         prepared = sectors.build(
                             key, row, name, theme, lab, record, i, len(sources), ratio
@@ -668,35 +867,32 @@ def compose_deck(folder: Path, request: AutoRequest) -> AutoResult:
                     record.rejected = [str(error)[:200]]
                     plan = None
                 if plan is not None:
-                    if name in decision.candidates:
-                        record.preference = 5 if name == decision.candidates[0] else 2
-                    if name in extra:
-                        record.preference = (
-                            (12 if request.direction == "auto" else 17) if name == extra[0] else 6
-                        )
-                        if key == "steps" and max(len(r.body) for r in row.content.items) > 23:
-                            record.preference -= 10
-                    if request.direction in artboard.PROFILES and name in artboard.MODES:
-                        record.preference = 19 if name == extra[0] else 8
-                    if name in evidence_options:
-                        record.preference = sectors.preference(name, request, record)
                     if name in ranked:
-                        record.preference = body.preference(name, ranked, record, request.direction)
-                    if request.direction == "editorial" and name in (
-                        "poster",
-                        "folio",
-                        "spread-left",
-                        "spread-right",
-                    ):
-                        record.preference = 11
-                    if request.direction == "minimal" and name == "report":
-                        record.preference = 7
-                    if style and name == style["id"]:
-                        record.preference = 26 if key in {"cover", "divider", "closing"} else 16
-                    record.score += record.preference
+                        record.diagnostics["retrieval"] = body.preference(
+                            name, ranked, record, request.direction
+                        )
+                    elif name in evidence_options:
+                        record.diagnostics["context"] = sectors.preference(name, request, record)
+                    if code:
+                        g = playbook.GUIDES[code]
+                        bonus = playbook.score(code, record, row.content)
+                        record.diagnostics["decision_fit"] = bonus
+                        record.source = f"{code} · {g['question']}  " + (record.source or "")
+                        record.reasons.insert(0, g["composition"] if bonus > 0 else g["fallback"])
+                    if not director:
+                        record.preference = aesthetics.prior(
+                            record, code, bool(style and name == style["id"])
+                        )
+                    design_checks.apply(
+                        row, plan, record, code, browser, rank=not director, ctx=request
+                    )
+                    if record.rejected:
+                        record.score = None
+                        continue
                     if request.accent and request.accent.upper() != theme.accent:
                         record.reasons.append("为确保可读性，强调色已调整为 " + theme.accent)
-                    record.score = round(record.score, 2)
+                    record.score = round(record.score + record.preference, 2)
+
                     if request.keep_candidates:
                         record.candidate = plan
                     viable.append((record, plan))
@@ -705,14 +901,51 @@ def compose_deck(folder: Path, request: AutoRequest) -> AutoResult:
             if not viable:
                 why = " | ".join(f"{o.variant}: {', '.join(o.rejected)}" for o in variants)
                 raise ValueError(f"Page {i} ({key}): no usable layout. {why[:650]}")
+            if director:
+                scored = director.add(
+                    key,
+                    brief.intent,
+                    [
+                        (
+                            p,
+                            Image.open(
+                                BytesIO(base64.b64decode(r.thumbnail)), formats=("JPEG",)
+                            ).convert("RGB"),
+                            r.metrics.get("lines_in_title", 1),
+                            r.contrast_min or 0,
+                            r.diagnostics.get("photo_retained", 1),
+                            r.diagnostics.get("review_penalty", 0) / 5,
+                        )
+                        for r, p in viable
+                    ],
+                    source_note=row.source_note,
+                )
+                for (r, _), sc in zip(viable, scored, strict=True):
+                    if r.variant in distilled:
+                        sc.factors["library_compiled"] = 1.0
+                    r.score = sc.score
+                    r.preference = 0
+                    r.diagnostics.update(sc.factors)
+                    r.reasons.extend(
+                        [
+                            brief.goal,
+                            f"几何与阅读 {sc.factors['geometry']:.1f}，图文模型调整 {sc.factors['visual_vote']:+.1f}"
+                            if director.model
+                            else "仅使用版面实测",
+                        ]
+                    )
+                if not request.keep_candidates:
+                    for v in variants:
+                        v.thumbnail = None
             rows.append([r for r, _ in viable])
             plans.append([p for _, p in viable])
             all_trials.append(variants)
-    path = sequence(rows)
+    path, costs = director.choose() if director else (sequence(rows), [0.0] * len(rows))
     results = []
     changed = 0
     for i, j in enumerate(path):
         best = rows[i][j]
+        best.diagnostics["sequence_cost"] = costs[i]
         if j != max(range(len(rows[i])), key=lambda idx: rows[i][idx].score):
             changed += 1
             best.reasons.append(
@@ -720,6 +953,7 @@ def compose_deck(folder: Path, request: AutoRequest) -> AutoResult:
             )
         results.append(
             PageChoice(
+                design_brief=vars(briefs[i]) if director else None,
                 layout=sources[i][0],
                 selected=best.variant,
                 plan=plans[i][j],

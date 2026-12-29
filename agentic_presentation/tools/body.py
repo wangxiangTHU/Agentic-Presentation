@@ -515,14 +515,5 @@ def build(key, row, name, theme, lab, trial, i, total):
 
 
 def preference(name, ranked, record, direction):
-    # Same prior as the user-selected profile, plus bounded evidence for the fit.
-    base = 19 if direction != "auto" else 12
-    prior = ranked[name] / max(1, max(ranked.values()))
-    rank = round(4 * prior, 2)
-    # Keep original recommendations when the available typography is cramped.
-    valid = record.metrics.get("tight_pairs", 0) == 0 and record.metrics.get("text_area", 1) <= 0.29
-    reward = 3 if valid else -3
-    if record.diagnostics.get("lucide_icons"):
-        reward += 1
-    record.diagnostics.update(retrieval_bonus=rank, spacing_bonus=reward)
-    return base + rank + reward
+    top = max(ranked.values(), default=0)
+    return max(0, ranked[name]) / top if top > 0 else 0

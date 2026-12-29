@@ -128,7 +128,9 @@ def balance(browser, frame):
     """Search natural breaks without changing wording or exceeding the allowed font range."""
     return browser.evaluate(
         r"""([id,w,h,size,floor,phrases]) => {
-      const el=document.getElementById(id), node=el.firstChild;
+      const el=document.getElementById(id);
+      if(el.childElementCount)el.textContent=el.textContent;
+      const node=el.firstChild;
       const text=node.textContent;
       const range=document.createRange();
       const cuts=new Set();

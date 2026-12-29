@@ -94,6 +94,10 @@ class Studio:
                     point = self.crops[key]
                     f.focus_x = point["x"]
                     f.focus_y = point["y"]
+                    if trial.variant == "industrial-ribbon" and f.width / f.height > 2:
+                        # The lower third is already occupied by the caption and fade.
+                        # Keep extra headroom on very wide crops, preserving manual focus.
+                        f.focus_y = min(f.focus_y, 0.18)
                     trial.diagnostics.update(crop_x=round(f.focus_x, 4), crop_y=round(f.focus_y, 4))
                 except ValueError:
                     trial.reasons.append("自动取景不可用，保留原始焦点")

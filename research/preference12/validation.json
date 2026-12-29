@@ -1,0 +1,94 @@
+{
+  "source": "Zhang et al., SlideAudit (UIST 2025), CC BY 4.0",
+  "eligible": 803,
+  "targets": {
+    "Cluttered Layout": {
+      "folds": {
+        "Gemini": {
+          "n": 21,
+          "pos": 0,
+          "auc": null
+        },
+        "Google": {
+          "n": 174,
+          "pos": 5,
+          "auc": 0.9047
+        },
+        "gdcdataset": {
+          "n": 252,
+          "pos": 35,
+          "auc": 0.7444
+        }
+      },
+      "n": 447,
+      "positive": 40,
+      "model": null
+    },
+    "Poor Visual Hierarchy": {
+      "folds": {
+        "Gemini": {
+          "n": 15,
+          "pos": 0,
+          "auc": null
+        },
+        "Google": {
+          "n": 167,
+          "pos": 6,
+          "auc": 0.4705
+        },
+        "gdcdataset": {
+          "n": 261,
+          "pos": 12,
+          "auc": 0.3228
+        }
+      },
+      "n": 443,
+      "positive": 18,
+      "model": null
+    },
+    "Unbalanced Space Distribution": {
+      "folds": {
+        "Gemini": {
+          "n": 18,
+          "pos": 0,
+          "auc": null
+        },
+        "Google": {
+          "n": 183,
+          "pos": 7,
+          "auc": 0.4919
+        },
+        "gdcdataset": {
+          "n": 314,
+          "pos": 2,
+          "auc": 0.5056
+        }
+      },
+      "n": 515,
+      "positive": 9,
+      "model": null
+    },
+    "Excessive Text Volume": {
+      "folds": {
+        "Gemini": {
+          "n": 20,
+          "pos": 0,
+          "auc": null
+        },
+        "Google": {
+          "n": 231,
+          "pos": 9,
+          "auc": 0.778
+        },
+        "gdcdataset": {
+          "n": 298,
+          "pos": 19,
+          "auc": 0.666
+        }
+      },
+      "n": 549,
+      "positive": 28,
+      "model": null
+    }
+  }
+}

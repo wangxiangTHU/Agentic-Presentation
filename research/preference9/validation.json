@@ -1,0 +1,68 @@
+{
+  "source": "https://huggingface.co/datasets/ympan/aeslides-reward-bench/tree/d7fccfc98f6dfa74bb01ffb79f80e51a74c72d61",
+  "license": "CC BY 4.0",
+  "revision": "d7fccfc98f6dfa74bb01ffb79f80e51a74c72d61",
+  "table_sha256": "332f7d44ce1643559071463c380798e954c4b7de8f0b03e458fc3a0743e69d3d",
+  "encoder": "Xenova/clip-vit-base-patch32",
+  "encoder_revision": "6b7c523703ae26e39be4b03774966f8571c7f523",
+  "available_pairs": 932,
+  "groups": 117,
+  "folds": [
+    [
+      167,
+      117
+    ],
+    [
+      172,
+      108
+    ],
+    [
+      177,
+      104
+    ],
+    [
+      123,
+      77
+    ],
+    [
+      202,
+      132
+    ]
+  ],
+  "held_out": {
+    "pairs": 841,
+    "hits": 538,
+    "ties": 0,
+    "accuracy": 0.6397
+  },
+  "fixed_clip_reference": {
+    "pairs": 841,
+    "hits": 406,
+    "ties": 0,
+    "accuracy": 0.4828
+  },
+  "wide": {
+    "pairs": 107,
+    "hits": 64,
+    "ties": 0,
+    "accuracy": 0.5981
+  },
+  "wide_reference": {
+    "pairs": 107,
+    "hits": 59,
+    "ties": 0,
+    "accuracy": 0.5514
+  },
+  "layout_agreement": {
+    "pairs": 599,
+    "hits": 410,
+    "ties": 0,
+    "accuracy": 0.6845
+  },
+  "style_agreement": {
+    "pairs": 342,
+    "hits": 206,
+    "ties": 0,
+    "accuracy": 0.6023
+  }
+}

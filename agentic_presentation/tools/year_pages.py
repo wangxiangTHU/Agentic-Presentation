@@ -69,8 +69,8 @@ def build(p, kind):
         p.paint(0, 0, W, 5.87, a)
         p.paint(m, 1.39, w, 0.012, mix(t.on_accent, a, 0.5))
         p.text("subtitle", c.subtitle, m, 0.50, w, 0.58, 19, ink=t.on_accent, bold=True)
-        num("kicker", c.kicker, m - 0.07, 1.63, w, 2.28, 123, t.on_accent)
-        p.title(m, 4.02, w, 1.2, 48, ink=t.on_accent)
+        num("kicker", c.kicker, m, 2.06, w, 0.93, 37, t.on_accent)
+        p.title(m, 3.18, w, 1.88, 72, ink=t.on_accent)
         return
     if kind == "mandate":
         p.paint(m, 1.94, 1.06, 0.056, a)
@@ -105,14 +105,14 @@ def build(p, kind):
             if i:
                 rule(p, 2.38 + i * 4.18 / len(rows))
             for j, v in enumerate(row):
-                size = 16 if not i else (29 if c.items and j == 2 else 18)
+                size = 18 if not i else (29 if c.items and j == 2 else 18)
                 p.text(
                     f"v{i}x{j}",
                     v,
                     m + w * cuts[j],
-                    y - (0.28 if not i else min(0.52, 1.95 / len(rows))),
+                    y - (0.28 if not i else min(0.52 if c.items else 0.31, 1.95 / len(rows))),
                     w * (cuts[j + 1] - cuts[j]) - 0.09,
-                    0.56 if not i else min(1.04, 3.9 / len(rows)),
+                    0.56 if not i else min(1.04 if c.items else 0.62, 3.9 / len(rows)),
                     size,
                     lines=2 if i and j == 1 else 1,
                     bold=bool(i and j != 1),

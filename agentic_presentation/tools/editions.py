@@ -404,7 +404,7 @@ def metrics(page, style):
             5.39,
             w,
             1.21,
-            t.body_pt - 2,
+            max(18, t.body_pt - 2),
             lines=3,
             ink=t.on_accent if poster else t.secondary,
         )

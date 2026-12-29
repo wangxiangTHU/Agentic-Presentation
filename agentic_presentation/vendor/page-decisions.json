@@ -1,0 +1,154 @@
+{
+  "provenance": "作者公开改稿的定性归纳。proxy 是本项目对设计思想的可测近似。无逐人选票，无样本胜率。",
+  "rows": [
+    {
+      "id": "c1",
+      "publisher": "Dave Paradi",
+      "scope": "slide",
+      "goals": [
+        "variance",
+        "bridge"
+      ],
+      "proxy": "signed",
+      "before": "预算差额淹没在明细中",
+      "after": "标明各项对净变化的方向与影响",
+      "url": "https://www.thinkoutsidetheslide.com/showing-variance-to-plan-slide-makeover-99/"
+    },
+    {
+      "id": "c2",
+      "publisher": "Dave Paradi",
+      "scope": "slide",
+      "goals": [
+        "variance"
+      ],
+      "proxy": "focus",
+      "before": "偏差分析同时强调全部明细",
+      "after": "先读差额，再回查来源",
+      "url": "https://www.thinkoutsidetheslide.com/focusing-the-message-for-variance-analysis-slide-makeover-86/"
+    },
+    {
+      "id": "a6",
+      "publisher": "Dave Paradi",
+      "scope": "slide",
+      "goals": [
+        "headline",
+        "peers"
+      ],
+      "proxy": "units",
+      "before": "不同量纲的成果难以比较",
+      "after": "将指标名称和原值绑定，避免混用比例尺",
+      "url": "https://www.thinkoutsidetheslide.com/reporting-related-results-slide-makeover-102/"
+    },
+    {
+      "id": "a4",
+      "publisher": "Storytelling with Data",
+      "scope": "slide",
+      "goals": [
+        "headline"
+      ],
+      "proxy": "lead",
+      "before": "摘要没有清楚的阅读起点",
+      "after": "先给经营结果，再分层给出支持信息",
+      "url": "https://www.storytellingwithdata.com/blog/2022/1/14/executive-summary-slides"
+    },
+    {
+      "id": "b2",
+      "publisher": "Presentation Process",
+      "scope": "slide",
+      "goals": [
+        "headline",
+        "argument"
+      ],
+      "proxy": "focus",
+      "before": "表格与结论争抢注意力",
+      "after": "让判断占主要位置",
+      "url": "https://www.presentation-process.com/slide-design-information.html"
+    },
+    {
+      "id": "b7",
+      "publisher": "Presentation Process",
+      "scope": "slide",
+      "goals": [
+        "sequence"
+      ],
+      "proxy": "path",
+      "before": "装饰元素分散对步骤的关注",
+      "after": "用连续的路径表达先后关系",
+      "url": "https://www.presentation-process.com/minimal-slide-design.html"
+    },
+    {
+      "id": "b3",
+      "publisher": "BrightCarbon",
+      "scope": "slide",
+      "goals": [
+        "argument",
+        "body"
+      ],
+      "proxy": "group",
+      "before": "并列活动与目标关系模糊",
+      "after": "突出共同目标，分别组合活动与说明",
+      "url": "https://www.brightcarbon.com/blog/how-to-reduce-text-on-your-presentation-slides/"
+    },
+    {
+      "id": "a0",
+      "publisher": "Storytelling with Data",
+      "scope": "chart",
+      "goals": [
+        "variance"
+      ],
+      "proxy": "compare",
+      "before": "对称长条使差异难辨",
+      "after": "缩短对照距离，明确差异",
+      "url": "https://www.storytellingwithdata.com/blog/a-diverging-bar-makeover-how-to-tackle-the-challenge-of-scope-creep"
+    },
+    {
+      "id": "a9",
+      "publisher": "Storytelling with Data",
+      "scope": "chart",
+      "goals": [
+        "parts"
+      ],
+      "proxy": "bind",
+      "before": "远端图例增加反复查找",
+      "after": "把比例直接关联到类别并提供文字线索",
+      "url": "https://www.storytellingwithdata.com/blog/accessible-data-viz"
+    },
+    {
+      "id": "a10",
+      "publisher": "Storytelling with Data",
+      "scope": "chart",
+      "goals": [
+        "growth",
+        "trend"
+      ],
+      "proxy": "focus",
+      "before": "大量系列挤在同一画面",
+      "after": "突出需要追踪的信息",
+      "url": "https://www.storytellingwithdata.com/blog/my-favorite-makeover-that-didnt-make-the-book"
+    },
+    {
+      "id": "a11",
+      "publisher": "Storytelling with Data",
+      "scope": "chart",
+      "goals": [
+        "trend"
+      ],
+      "proxy": "compare",
+      "before": "多期比较需要在远处找对应项",
+      "after": "逐类并置起点与终点",
+      "url": "https://www.storytellingwithdata.com/blog/bar-charts-and-dot-plots-and-line-graphs-oh-my"
+    },
+    {
+      "id": "c0",
+      "publisher": "Storytelling with Data",
+      "scope": "chart",
+      "goals": [
+        "growth"
+      ],
+      "proxy": "compare",
+      "before": "密集的多系列难以比较",
+      "after": "采用共用标尺，减少跨系列查找",
+      "url": "https://www.storytellingwithdata.com/blog/better-than-a-big-bar-chart"
+    }
+  ]
+}

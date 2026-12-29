@@ -279,6 +279,7 @@ LAYOUTS = {
             "首行为列名，highlight_row 指定需强调的数据行，从 1 开始。",
             23,
             **{
+                "unit": copy(6, True),
                 "table.headers": many(3, 5),
                 "table.headers[]": copy(8),
                 "table.rows": many(2, 6),

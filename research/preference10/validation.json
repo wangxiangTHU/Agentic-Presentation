@@ -1,0 +1,224 @@
+{
+  "frames": {
+    "groups": 3,
+    "pairs": 3,
+    "correct": 0,
+    "ties": 1,
+    "macro": 0.0,
+    "folds": [
+      {
+        "group": "2322a94ee0facf40348cfe6b7c648c6820c1c3023ff10bcdbaed5e7a0e5a6cab",
+        "n": 1,
+        "hits": 0,
+        "ties": 0,
+        "prior_hits": 0
+      },
+      {
+        "group": "6519801bb8a3f09f6b51b8f5b82eb56b60e65a3f72c8c98123bef4278b52fa53",
+        "n": 1,
+        "hits": 0,
+        "ties": 0,
+        "prior_hits": 0
+      },
+      {
+        "group": "b8b8a6650d25fa3f7f1c5d26d76467832ad15e5c3134de6b877ebacb42052cff",
+        "n": 1,
+        "hits": 0,
+        "ties": 1,
+        "prior_hits": 0
+      }
+    ]
+  },
+  "design": {
+    "groups": 21,
+    "pairs": 414,
+    "correct": 328,
+    "ties": 0,
+    "macro": 0.79274,
+    "v9_correct": 319,
+    "folds": [
+      {
+        "group": "239063a4-en",
+        "n": 21,
+        "hits": 16,
+        "ties": 0,
+        "prior_hits": 15
+      },
+      {
+        "group": "48bec995-en",
+        "n": 28,
+        "hits": 20,
+        "ties": 0,
+        "prior_hits": 20
+      },
+      {
+        "group": "4b01b73c-en",
+        "n": 15,
+        "hits": 12,
+        "ties": 0,
+        "prior_hits": 12
+      },
+      {
+        "group": "54b70436-en",
+        "n": 28,
+        "hits": 20,
+        "ties": 0,
+        "prior_hits": 17
+      },
+      {
+        "group": "6550982c-en",
+        "n": 21,
+        "hits": 19,
+        "ties": 0,
+        "prior_hits": 18
+      },
+      {
+        "group": "8c530629-en",
+        "n": 21,
+        "hits": 18,
+        "ties": 0,
+        "prior_hits": 15
+      },
+      {
+        "group": "96803ffc-en",
+        "n": 21,
+        "hits": 15,
+        "ties": 0,
+        "prior_hits": 20
+      },
+      {
+        "group": "97afc9f7-en",
+        "n": 15,
+        "hits": 13,
+        "ties": 0,
+        "prior_hits": 13
+      },
+      {
+        "group": "99a5b4cf-en",
+        "n": 21,
+        "hits": 16,
+        "ties": 0,
+        "prior_hits": 13
+      },
+      {
+        "group": "9aff09e2-en",
+        "n": 21,
+        "hits": 17,
+        "ties": 0,
+        "prior_hits": 16
+      },
+      {
+        "group": "ADOPTED-ANNUAL-BUSINESS-PLAN-2022-23-200622",
+        "n": 21,
+        "hits": 14,
+        "ties": 0,
+        "prior_hits": 16
+      },
+      {
+        "group": "About-us-Plan-Annual-Business-Plan-2021-2022",
+        "n": 21,
+        "hits": 19,
+        "ties": 0,
+        "prior_hits": 20
+      },
+      {
+        "group": "Annual-Business-Plan-Summary-2024-25.FINALpdf",
+        "n": 21,
+        "hits": 20,
+        "ties": 0,
+        "prior_hits": 15
+      },
+      {
+        "group": "Europeana Business Plan 2014",
+        "n": 21,
+        "hits": 16,
+        "ties": 0,
+        "prior_hits": 14
+      },
+      {
+        "group": "FINAL-Annual-Business-Plan",
+        "n": 15,
+        "hits": 11,
+        "ties": 0,
+        "prior_hits": 13
+      },
+      {
+        "group": "FINAL-Trees-on-Farms-Incubator-Program-Guidelines",
+        "n": 15,
+        "hits": 9,
+        "ties": 0,
+        "prior_hits": 9
+      },
+      {
+        "group": "SampleFoodBusinessPlanOklahomaState",
+        "n": 15,
+        "hits": 12,
+        "ties": 0,
+        "prior_hits": 14
+      },
+      {
+        "group": "a2c18146-en",
+        "n": 15,
+        "hits": 13,
+        "ties": 0,
+        "prior_hits": 14
+      },
+      {
+        "group": "b6d01a7b-en",
+        "n": 15,
+        "hits": 14,
+        "ties": 0,
+        "prior_hits": 14
+      },
+      {
+        "group": "bbc928ea-en",
+        "n": 28,
+        "hits": 24,
+        "ties": 0,
+        "prior_hits": 20
+      },
+      {
+        "group": "s20-appendix-a-sample-business-pla",
+        "n": 15,
+        "hits": 10,
+        "ties": 0,
+        "prior_hits": 11
+      }
+    ]
+  },
+  "summary": {
+    "topics": 21,
+    "ranked": 145,
+    "mapped": 142,
+    "unique_images": 554,
+    "categories": {
+      "business_plan": 52,
+      "work_report": 90
+    },
+    "topics_by_size": {
+      "ADOPTED-ANNUAL-BUSINESS-PLAN-2022-23-200622": 7,
+      "About-us-Plan-Annual-Business-Plan-2021-2022": 7,
+      "Annual-Business-Plan-Summary-2024-25.FINALpdf": 7,
+      "Europeana Business Plan 2014": 7,
+      "FINAL-Annual-Business-Plan": 6,
+      "FINAL-Trees-on-Farms-Incubator-Program-Guidelines": 6,
+      "SampleFoodBusinessPlanOklahomaState": 6,
+      "s20-appendix-a-sample-business-pla": 6,
+      "239063a4-en": 7,
+      "48bec995-en": 8,
+      "4b01b73c-en": 6,
+      "54b70436-en": 8,
+      "6550982c-en": 7,
+      "8c530629-en": 7,
+      "96803ffc-en": 7,
+      "97afc9f7-en": 6,
+      "99a5b4cf-en": 7,
+      "9aff09e2-en": 7,
+      "a2c18146-en": 6,
+      "b6d01a7b-en": 6,
+      "bbc928ea-en": 8
+    }
+  },
+  "slideaudit": "642d490b7c1d2e78a50a631bfd359433397f3ecf",
+  "slides_align": "2f50ac6674a506acb245275e58c8a452c00e6a14"
+}

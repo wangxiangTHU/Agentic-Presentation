@@ -1,9 +1,25 @@
 # Agentic Presentation · AI 原生的演示文稿设计引擎
 
 让 AI 从经过复核的设计中选取可复用的做法，把内容和设计意图编译成可编辑的 PowerPoint，
-并在提交改动前检查实际画面。当前支持本地 MCP 和命令行。
+并在提交改动前检查实际画面。当前支持本地 MCP、命令行和 Windows 桌面应用。
 
 [架构与长期路线图](docs/architecture.md) · [整稿自主设计](docs/deck-direction.md) · [看图改稿与盲选](docs/vision-review.md) · [改稿与案例复用](docs/revision-and-cases.md)
+
+## AutoLayout v15 单页蒸馏
+
+在 Windows 上安装 Python 3.11 或更高版本后，从仓库根目录运行以下命令。
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -e ".[render,mcp,vision]"
+.\Start.cmd
+```
+
+使用 `Start.cmd` 打开年度示例，使用 `TemplateLab.cmd` 扫描自己的模板目录。结构预检可以单独运行。对可信文件做实图复评时，需要安装桌面版 PowerPoint 并准备本地视觉模型。
+
+Git 仓库不包含模型权重。从 [CLIP 固定版本](https://huggingface.co/Xenova/clip-vit-base-patch32/tree/6b7c523703ae26e39be4b03774966f8571c7f523) 获取 `tokenizer.json`、`preprocessor_config.json` 和上游 `onnx/` 子目录中的 `vision_model_quantized.onnx`、`text_model_quantized.onnx`。将四个文件放在同一个 `models/clip/` 目录下，或用环境变量 `AUTOLAYOUT_CLIP` 指向已有目录。[加载器](agentic_presentation/tools/local_clip.py) 会核对文件摘要。
+
+详见 [v15 使用指南与实测结果](research/preference15/README.md)。本地知识库和任务输出分别保存在 `design-library/` 和 `runs/`，默认由 Git 忽略。
 
 ## 先看同一份内容的两种排法
 

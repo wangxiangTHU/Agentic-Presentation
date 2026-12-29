@@ -1,0 +1,107 @@
+{
+  "samples": [
+    {
+      "url": "https://s26.q4cdn.com/656283129/files/doc_financials/2024/q4/Airbnb_Q4-2024-Shareholder-Letter_Final.pdf#page=2",
+      "id": "0-2",
+      "file_sha256": "cabea595df52b9623f917aa0faa38ed94fa62838d79446460e346dfe3c64c126",
+      "dark": 0.024,
+      "color": 0.0,
+      "side": 0.1178,
+      "ink": 0.046
+    },
+    {
+      "url": "https://s26.q4cdn.com/656283129/files/doc_financials/2024/q4/Airbnb_Q4-2024-Shareholder-Letter_Final.pdf#page=14",
+      "id": "0-14",
+      "file_sha256": "cabea595df52b9623f917aa0faa38ed94fa62838d79446460e346dfe3c64c126",
+      "dark": 0.0076,
+      "color": 0.0808,
+      "side": 0.1167,
+      "ink": 0.1004
+    },
+    {
+      "url": "https://www.volvogroup.com/content/dam/volvo-group/markets/master/investors/reports-and-presentations/interim-reports/2025/volvo-group-24q4-presentation-material.pdf#page=19",
+      "id": "2-19",
+      "file_sha256": "44c9d14899fb576180c7ca8fd094b3e9445adffd44a7e54fcb9a587d1b879ffc",
+      "dark": 0.0927,
+      "color": 0.034,
+      "side": 0.0256,
+      "ink": 0.1937
+    },
+    {
+      "url": "https://www.volvogroup.com/content/dam/volvo-group/markets/master/investors/reports-and-presentations/interim-reports/2025/volvo-group-24q4-presentation-material.pdf#page=21",
+      "id": "2-21",
+      "file_sha256": "44c9d14899fb576180c7ca8fd094b3e9445adffd44a7e54fcb9a587d1b879ffc",
+      "dark": 0.0371,
+      "color": 0.0023,
+      "side": 0.0256,
+      "ink": 0.071
+    },
+    {
+      "url": "https://www.volvogroup.com/content/dam/volvo-group/markets/master/investors/reports-and-presentations/interim-reports/2025/volvo-group-24q4-presentation-material.pdf#page=24",
+      "id": "2-24",
+      "file_sha256": "44c9d14899fb576180c7ca8fd094b3e9445adffd44a7e54fcb9a587d1b879ffc",
+      "dark": 0.0322,
+      "color": 0.0031,
+      "side": 0.0256,
+      "ink": 0.077
+    },
+    {
+      "url": "https://s29.q4cdn.com/175625835/files/doc_financials/2024/q4/Q4-2024-Shareholder-Deck-FINAL.pdf#page=4",
+      "id": "3-4",
+      "file_sha256": "4365c92f414a2dea26244dfa45d090853c33603ff1fdf6dca8ff79bff14a406b",
+      "dark": 0.0557,
+      "color": 0.0624,
+      "side": 0.0333,
+      "ink": 0.1003
+    },
+    {
+      "url": "https://s29.q4cdn.com/175625835/files/doc_financials/2024/q4/Q4-2024-Shareholder-Deck-FINAL.pdf#page=5",
+      "id": "3-5",
+      "file_sha256": "4365c92f414a2dea26244dfa45d090853c33603ff1fdf6dca8ff79bff14a406b",
+      "dark": 0.0449,
+      "color": 0.0988,
+      "side": 0.0333,
+      "ink": 0.0875
+    },
+    {
+      "url": "https://s29.q4cdn.com/175625835/files/doc_financials/2024/q4/Q4-2024-Shareholder-Deck-FINAL.pdf#page=26",
+      "id": "3-26",
+      "file_sha256": "4365c92f414a2dea26244dfa45d090853c33603ff1fdf6dca8ff79bff14a406b",
+      "dark": 0.0458,
+      "color": 0.0894,
+      "side": 0.0333,
+      "ink": 0.0811
+    },
+    {
+      "url": "https://investor.maersk.com/system/files-encrypted/nasdaq_kms/assets/2024/10/31/2-53-05/Maersk%20Q3%202024%20Investor%20Presentation.pdf#page=6",
+      "id": "4-6",
+      "file_sha256": "d8c158a3fe85acb75b56c4ea0f8c3f5238eabe138e36e87c2c119ed650ad2d4b",
+      "dark": 0.0488,
+      "color": 0.0571,
+      "side": 0.04,
+      "ink": 0.2801
+    },
+    {
+      "url": "https://investor.maersk.com/system/files-encrypted/nasdaq_kms/assets/2024/10/31/2-53-05/Maersk%20Q3%202024%20Investor%20Presentation.pdf#page=13",
+      "id": "4-13",
+      "file_sha256": "d8c158a3fe85acb75b56c4ea0f8c3f5238eabe138e36e87c2c119ed650ad2d4b",
+      "dark": 0.0334,
+      "color": 0.0534,
+      "side": 0.0411,
+      "ink": 0.0817
+    },
+    {
+      "url": "https://investor.maersk.com/system/files-encrypted/nasdaq_kms/assets/2024/10/31/2-53-05/Maersk%20Q3%202024%20Investor%20Presentation.pdf#page=15",
+      "id": "4-15",
+      "file_sha256": "d8c158a3fe85acb75b56c4ea0f8c3f5238eabe138e36e87c2c119ed650ad2d4b",
+      "dark": 0.522,
+      "color": 0.562,
+      "side": 0.0411,
+      "ink": 0.5834
+    }
+  ],
+  "margin": 0.0333,
+  "lightInk": 0.0814,
+  "lightColor": 0.0579,
+  "panelColor": 0.562
+}

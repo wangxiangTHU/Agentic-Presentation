@@ -2,12 +2,12 @@
 
 from contextlib import nullcontext
 from pathlib import Path
+from typing import Literal
 
 from pydantic import Field
 
 from agentic_presentation.engines.html import browser_page
 from agentic_presentation.schemas import (
-    BarFrame,
     ImagePlacement,
     PagePlan,
     PhotoFrame,
@@ -15,12 +15,15 @@ from agentic_presentation.schemas import (
     TextFrame,
 )
 
+from . import planner
 from .atomic import Compose, H, PageInput, W, compose_atomic_slide
 from .atomic_catalog import Lookup, find_atomic_layouts
 from .atomic_themes import ThemeKey, ThemeTokens, palettes
 from .direction import Brief, Option, recommend_design
+from .pages import evaluate
 from .preflight import CanvasReport, Preflight, check_page
-from .treatments import Treatment, choices
+from .treatments import Treatment
+from .visual import capture, rgb
 from .workspace import Workspace, browser_path, task
 
 THEMES = {
@@ -44,6 +47,7 @@ class Design(Workspace):
     pages: list[DeckPage] = Field(min_length=1, max_length=50)
     theme: ThemeKey | ThemeTokens | None = None
     measure_text: bool = True
+    vision: Literal["auto", "required", "off"] = "auto"
 
 
 class Candidate(StrictModel):
@@ -66,7 +70,7 @@ class Decision(StrictModel):
     treatment: Treatment
     placement: ImagePlacement | None
     candidates: list[Candidate]
-    sequence_adjustment: int
+    sequence_adjustment: float
     plan: PagePlan
 
 
@@ -138,54 +142,11 @@ def grade(layout: str, kind: Treatment, result: CanvasReport, tokens: ThemeToken
         warnings=result.warnings,
         blockers=blockers,
     )
-    if blockers:
-        return score
-    # Marginal fit has priority over variety. Compare only alternatives for
-    # the same semantic page, never interpret this as an absolute quality grade.
-    features = score.factors
-    body = [f for f in frames if f.id == "subtitle" or f.id.startswith(("b", "h"))]
-    target = {"stage": 22, "screen": 18, "handout": 16}[medium]
-    features["small_print"] = min(0, min(f.size for f in frames) - target + 2) * 2
-    if body:
-        features["reading_size"] = round(2 * min(2, min(f.size for f in body) - target), 2)
-        features["wrapping"] = -sum(max(0, result.lines[f.id] - 3) for f in body)
-    features["title"] = round(
-        0.4 * min(8, title.size - tokens.heading_pt) - 2 * max(0, lines - 1), 2
-    )
-    if fit is not None:
-        features["image_fit"] = round(-38 * (1 - fit), 2)
-    bar_sizes = [f.size for f in result.plan.canvas.layers if isinstance(f, BarFrame)]
-    if bar_sizes:
-        features["chart_readability"] = min(0, min(bar_sizes) - target) * 2
-    if kind in ("columns", "ledger", "side_title"):
-        heads = [f.size for f in frames if f.id.startswith("h")]
-        features["type_hierarchy"] = min(5, min(heads) - tokens.body_pt)
-    if kind == "columns" and layout in ("kpi", "steps"):
-        numbers = [f.size for f in frames if f.id.startswith(("v", "n"))]
-        features["scannable_numbers"] = min(7, (min(numbers) - tokens.heading_pt) / 3)
-    if kind in ("ledger", "side_title") and any(
-        len(str(result.plan.content[f.id])) > 23 for f in body if f.id.startswith("b")
-    ):
-        features["long_explanations"] = 4
-    if kind == "side_title" and layout == "compare" and lines <= 4:
-        features["stacked_comparison"] = 7
-    if kind == "side_title" and layout == "cards":
-        features["narrow_column"] = -sum(max(0, result.lines[f.id] - 1) for f in body)
-    if kind in ("bookend", "panorama", "photo_left", "photo_right") and layout in (
-        "cover",
-        "closing",
-    ):
-        features["bookends"] = 5
-    score.merit = round(sum(features.values()), 2)
     return score
 
 
 def variants(folder, spec, browser, request, page, layout, theme):
-    available = choices(layout, bool(page.content.image))
-    if page.treatment is not None:
-        if page.treatment not in available:
-            raise ValueError(f"{layout} supports only {', '.join(available)} for this input")
-        available = [page.treatment]
+    available = planner.alternatives(layout, bool(page.content.image), page.treatment)
     tokens = palettes()[theme] if isinstance(theme, str) else theme
     results, plans = [], {}
     for kind in available:
@@ -270,7 +231,13 @@ def design_deck(folder: Path, request: Design) -> Proposal:
         if not chrome:
             raise ValueError("Chromium required. Use measure_text=false for estimates only")
         engine = browser_page(chrome, W, H)
+    if request.vision == "required" and not request.measure_text:
+        raise ValueError("视觉评审需要实际渲染，请启用 measure_text")
+    director = planner.Engine(
+        request.vision if request.measure_text else "off", request.brief.medium
+    )
     layouts, rows, plans = [], [], []
+    enabled = []
     with engine as browser:
         for pos, page in enumerate(request.pages, 1):
             try:
@@ -278,9 +245,35 @@ def design_deck(folder: Path, request: Design) -> Proposal:
                 row, valid = variants(folder, spec, browser, request, page, key, theme)
             except ValueError as exc:
                 raise ValueError(f"Slide {pos} ({page.slide_id}): {exc}") from exc
+            allowed = [c for c in row if c.treatment in valid]
+
+            def prepared(c, valid=valid):
+                plan = valid[c.treatment]
+                pic = (
+                    rgb(capture(browser, evaluate(folder, spec, plan).slide, folder))
+                    if browser
+                    else None
+                )
+                return (
+                    plan,
+                    pic,
+                    c.title_lines or 1,
+                    4.5,
+                    c.image_fit if c.image_fit is not None else 1,
+                    len(c.warnings),
+                )
+
+            scores = director.add(
+                key, planner.intent(key, page.content), [prepared(c) for c in allowed]
+            )
+            for c, e in zip(allowed, scores, strict=True):
+                c.merit = e.score
+                c.factors = e.factors
+            enabled.append(allowed)
             layouts.append(key)
             rows.append(row)
             plans.append(valid)
+    path, costs = director.choose()
     decisions = [
         Decision(
             position=i + 1,
@@ -292,7 +285,8 @@ def design_deck(folder: Path, request: Design) -> Proposal:
             sequence_adjustment=cost,
             plan=plans[i][kind],
         )
-        for i, (kind, cost) in enumerate(sequence(rows))
+        for i, j in enumerate(path)
+        for kind, cost in [(enabled[i][j].treatment, -costs[i])]
     ]
     return Proposal(
         ready=request.measure_text,

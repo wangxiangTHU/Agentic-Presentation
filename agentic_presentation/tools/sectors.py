@@ -7,7 +7,7 @@ from pydantic import field_validator
 
 from agentic_presentation.schemas import PagePlan, StrictModel
 
-from . import year_pages
+from . import annual_layouts, playbook, year_pages
 from .academy import mix, underlays
 from .artboard import Spread
 from .atomic_catalog import LAYOUTS
@@ -211,7 +211,7 @@ def match(key, c, ctx, ratio):
         return "still"
 
 
-def advise(advice, key, c, ctx, ratio):
+def advise(advice, key, c, ctx, ratio, tags=()):
     example = SCENARIOS.get(ctx.industry, {}).get(ctx.occasion)
     if ctx.industry or ctx.occasion:
         note = (
@@ -221,23 +221,27 @@ def advise(advice, key, c, ctx, ratio):
         )
         advice.goal += " " + note
     kind = match(key, c, ctx, ratio)
-    if not kind:
-        return {}
-    name = "evidence-" + kind
-    option = {name: RULES[kind][2]}
-    advice.alternatives = {**option, **advice.alternatives}
+    option = playbook.enrich(advice, key, c, ctx, kind, tags)
+    if kind:
+        option["evidence-" + kind] = RULES[kind][2]
+    from .office_grid import options
+
+    grids = options(key, c, next(iter(advice.rule_ids), None), ctx)
+    from . import public_patterns
+
+    studies = public_patterns.options(key, c, next(iter(advice.rule_ids), None), ctx)
+    advice.alternatives = {**option, **advice.alternatives, **grids, **studies}
     return option
 
 
 def preference(name, ctx, trial):
-    sectors, purposes, _ = RULES[name.split("-")[1]]
-    fit = 3 * int(ctx.industry in sectors.split()) + 3 * int(ctx.occasion in purposes.split())
-    # Equal to the maximum retrieval term for a discrete annual schema match.
-    if name.split("-")[1] in year_pages.NOTES and ctx.occasion in year_pages.BOTH.split():
-        fit += 4
-    clear = trial.metrics.get("tight_pairs") == 0 and trial.metrics.get("text_area", 1) < 0.29
-    trial.diagnostics.update(context_bonus=fit, spacing_bonus=3 if clear else -5)
-    return 19 + fit + trial.diagnostics["spacing_bonus"]
+    kind = name.removeprefix("evidence-")
+    if kind not in RULES:
+        return 0
+    industries, purposes, _ = RULES[kind]
+    return 0.5 * int(ctx.industry in industries.split()) + 0.5 * int(
+        ctx.occasion in purposes.split()
+    )
 
 
 def line(p, y):
@@ -263,7 +267,7 @@ def measure_table(p, kind):
         label = "四分位区间与中位数"
     spec = marks(p, "position", n=n, start=2.46, end=6.50, values=order, span=span)
     x = m + 0.635 * p.w
-    p.text("scale", label, x, 1.76, 0.365 * p.w, 0.47, 16, ink=t.accent, bold=True, align="center")
+    p.text("scale", label, x, 1.76, 0.365 * p.w, 0.47, 18, ink=t.accent, bold=True, align="center")
     line(p, 2.34)
     for j, y in enumerate(spec["rows"]):
         if j + 1 == table.highlight_row:
@@ -280,7 +284,7 @@ def measure_table(p, kind):
                 y - 0.23,
                 cw - 0.10,
                 0.46,
-                18 if i else 16,
+                18,
                 bold=active or not i or (kind == "quartiles" and k == 3),
                 ink=t.accent if active else (t.foreground if i else t.secondary),
                 align="left" if not k else "center",
@@ -330,7 +334,11 @@ def ledger(p, kind):
     left = 0.85 if scene else 0.17
     cw = (p.w - left - 0.15) / len(table.headers)
     for i, row in enumerate([table.headers, *table.rows]):
-        active = i == table.highlight_row
+        active = i == (
+            (playbook.abnormal_row(table) or table.highlight_row)
+            if not scene
+            else table.highlight_row
+        )
         y = 2.35 + step * (i - 0.5) if i else 1.96
         if i:
             if active and not scene:
@@ -467,9 +475,12 @@ def build(key, row, name, theme, lab, trial, i, total, ratio):
     kind = name.split("-")[1]
     p = Spread(row.content, theme, row.placement, row.subject)
     p.lab = lab
-    trial.source = "场景判断 · " + LABELS[kind]
-    trial.reasons.append(RULES[kind][2])
-    if kind in year_pages.NOTES:
+    if kind not in playbook.NEW:
+        trial.source = "场景判断 · " + LABELS[kind]
+        trial.reasons.append(RULES[kind][2])
+    if kind in playbook.NEW:
+        annual_layouts.build(p, kind, row.source_note)
+    elif kind in year_pages.NOTES:
         if kind == "quarters":
             trial.source += " · D3"
         year_pages.build(p, kind)

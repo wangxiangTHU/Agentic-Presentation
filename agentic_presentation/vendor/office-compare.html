@@ -1,0 +1,58 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>年度汇报 · PowerPoint 逐页对照</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+*{box-sizing:border-box}body{margin:0;font:15px/1.6 "Microsoft YaHei",system-ui,sans-serif;background:#f5f5f1;color:#13272a}main,header div{width:94%;max-width:1740px;margin:auto}header{background:#102c2b;color:white}header div,.flex,nav,.row,figcaption,section{display:flex;align-items:center;gap:14px;flex-wrap:wrap}header div{padding:15px 0}header strong{font-size:19px;letter-spacing:.03em}header span{font-size:13px;color:#bbcfcb}button,select,a{font:inherit;cursor:pointer;color:inherit}a{color:#076150;text-decoration:none}a:hover{text-decoration:underline}button,select{border:1px solid #cad4d2;padding:6px 13px;background:white;border-radius:6px}button:hover{border-color:#528279}button[aria-pressed=true]{background:#096354;border-color:#096354;color:white}header button{background:none;border-color:#54706f}header button[aria-pressed=true]{background:#e4f5eb;color:#15433a}button:disabled{opacity:.34;cursor:default}.push{margin-left:auto}nav{margin:20px 0 12px}nav label{color:#556464}h1{font-size:clamp(21px,1.8vw,32px);margin:6px 0;font-weight:650}h1 span{margin-right:14px;font-variant-numeric:tabular-nums;font-size:.64em;color:#577673}.pair{display:grid;grid-template-columns:1fr 1fr;gap:1.5vw}figure{margin:0;min-width:0}figcaption{font-size:14px;color:#48585b;gap:10px;margin:6px 0;min-height:32px}figcaption b{font-size:16px;color:#0b2a26}figcaption a{margin-left:auto}.canvas{display:flex;width:100%;aspect-ratio:16/9;align-items:center;justify-content:center;background:#dfe4e1;border:0;border-radius:0;box-shadow:0 2px 6px #162d2d18;padding:0;cursor:zoom-in}.canvas img{width:100%;height:100%;object-fit:contain;display:block}section{padding:12px 0;justify-content:center;gap:7px}section button{font-variant-numeric:tabular-nums}aside{border-top:1px solid #c7cfca;padding:12px 0;font-size:14px}#trace{font-weight:bold;color:#154b43}p{margin:5px 0;color:#4d5f62}details{font-size:13px;margin-bottom:22px;overflow-wrap:anywhere}summary{cursor:pointer}dialog{border:0;padding:0;background:#0000;max-width:96vw;max-height:95vh}dialog img{display:block;max-width:96vw;max-height:95vh;cursor:zoom-out}dialog::backdrop{background:#091514ec}select{max-width:100%}#jump{max-width:min(46vw,480px)}.hint{font-size:13px;color:#5c6c6d}button:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #de9337;outline-offset:2px}
+@media(max-width:820px){.pair{grid-template-columns:minmax(0,1fr)}.hint,header span{display:none}.push{margin-left:0}nav,header div{gap:6px}header strong{width:100%}#jump{max-width:100%;width:100%}section button{padding:5px 8px}.row{gap:6px}figcaption{gap:6px;font-size:12px}h1{font-size:21px}button,select{font-size:14px}}
+</style></head>
+<body><header><div><strong>年度汇报 · 逐页对照</strong><span>PowerPoint 原生回读</span><div class="push flex" id="modes" style="width:auto;margin-right:0;padding:0;gap:8px"></div></div></header><main>
+<nav><label for="base">对照组</label><select id="base"><option value="WidescreenPresentation">内置宽屏演示文稿 · 16∶9</option><option value="Pitchbook">内置商务手册 · 4∶3</option><option value="旧版">旧版 Demo · 16∶9</option></select><span class="hint">左右方向键翻页，点击画面放大</span><select class="push" id="jump" aria-label="跳到页面"></select></nav>
+<h1 id="title" aria-live="polite"></h1>
+<div class="pair">
+<figure><figcaption><b id="leftname"></b><span id="leftnote"></span><a id="leftfile" download>下载 PPTX</a></figcaption><button class="canvas" aria-label="放大对照页"><img id="before" alt="对照组原始画面"></button></figure>
+<figure><figcaption><b>新版 Demo</b><span id="rightnote"></span><a id="rightfile" download>下载 PPTX</a></figcaption><button class="canvas" aria-label="放大新版"><img id="after" alt="新版自动排版"></button></figure>
+</div>
+<section id="pages" aria-label="页码"></section>
+<aside><div id="trace"></div><p id="metrics"></p></aside>
+<details><summary>对照方法与底稿校验</summary>
+<p>每种用途使用完全一致的结构化输入。对照程序删除样例页，保留本机模板的母版、版式、原生比例、占位符和主题，按内容及条目数自动选槽、设字号，插入原生图表和表格。未调用 Designer 或 Copilot。</p>
+<p>新版将母版比例及字号层级转成可复用参数。柱形、时间轴和数据表由可编辑文字及形状组成。两侧都显示 PowerPoint 实际回读画面。4∶3 页两侧灰色区域不属于幻灯片。</p>
+<p>右侧数据来自 Demo 对候选页的浏览器实测。仅统计适用规则，字号比为主信息与正文字号中值之比。规则不承担审美投票，未对内置模板套用 Demo 的内部评分。</p>
+<p>底稿 SHA-256　/*HASH*/</p><p><a href="年度底稿.txt" download>年度底稿</a>　<a href="实测汇总.json" download>实测汇总</a></p></details></main>
+<dialog id="zoom"><img id="full" alt="放大预览，点击关闭"></dialog>
+<script>
+const scenes=/*DATA*/;
+const $=id=>document.getElementById(id), num=n=>String(n).padStart(2,'0');
+const labels={Pitchbook:'商务手册',WidescreenPresentation:'宽屏演示文稿',旧版:'旧版 Demo'};
+const families={'side-title':'侧栏标题','left-field':'左侧色块','right-field':'右侧色块','horizontal-bars':'横向条形','columns':'纵向柱形','feature-panel':'主次分区','ledger':'对齐表格','statement':'大字陈述','parallel':'并列分栏','timeline':'时间轴','ranked':'重点数字','list':'纵向列表','centered':'居中陈述'};
+let mode=0,index=0;
+const btn=(label,on,fn)=>{let b=document.createElement('button');b.textContent=label;b.setAttribute('aria-pressed',String(on));b.onclick=fn;return b};
+function display(n){
+ const pages=scenes[mode].pages;
+ index=Math.max(0,Math.min(n,pages.length-1));const item=pages[index],key=$('base').value;
+ const left=item.versions[key],right=item.versions.Demo;
+ $('before').src=left.src;$('after').src=right.src;
+ $('leftfile').href=left.file;$('rightfile').href=right.file;
+ $('leftname').textContent=labels[key];$('leftnote').textContent=left.name;
+ $('rightnote').textContent=(families[item.family]||item.family)+'  ·  '+right.name;
+ let ix=document.createElement('span');ix.textContent=num(index+1)+' / '+num(pages.length);
+ $('title').replaceChildren(ix,document.createTextNode(item.title));
+ $('jump').value=String(index);
+ const prev=btn('上一页',false,()=>display(index-1)), next=btn('下一页',false,()=>display(index+1));
+ prev.disabled=!index;next.disabled=index===pages.length-1;
+ $('pages').replaceChildren(prev,...pages.map((p,i)=>btn(num(i+1),index===i,()=>display(i))),next);
+ $('trace').textContent='新版选版依据　'+(item.origin.trim()||families[item.family]||right.name)+(item.adjusted?'　·　已根据相邻页面调整':'');
+ $('metrics').textContent='候选 '+item.tried+' 个，'+item.valid+' 个进入整套比较　｜　主次字号比 '+item.ratio.toFixed(2)+'　｜　可编辑文本 '+item.text+' 个　｜　适用检查通过 '+item.checks+' 项，提示 '+item.warning+' 项';
+}
+function change(m){
+ mode=m;$('modes').replaceChildren(...scenes.map((s,i)=>btn(s.label,m===i,()=>change(i))));
+ $('jump').replaceChildren(...scenes[m].pages.map((p,i)=>new Option(num(i+1)+'　'+p.title,i)));
+ display(0);
+}
+if(!scenes[0].pages[0].versions['旧版'])$('base').lastElementChild.remove();
+$('jump').onchange=()=>display(+$('jump').value);
+$('base').onchange=()=>display(index);
+document.querySelectorAll('.canvas').forEach(b=>b.onclick=()=>{$('full').src=b.firstElementChild.src;$('zoom').showModal()});
+$('zoom').onclick=()=>$('zoom').close();
+document.addEventListener('keydown',e=>{if(e.target.tagName==='SELECT'||$('zoom').open)return;if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();display(index+(e.key==='ArrowLeft'?-1:1))}});
+change(0);
+</script></body></html>

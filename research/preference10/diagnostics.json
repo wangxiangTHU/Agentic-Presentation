@@ -1,0 +1,54 @@
+{
+  "overall": {
+    "topics": 21,
+    "pairs": 414,
+    "business": 328,
+    "general": 319,
+    "delta_pp": 2.174,
+    "interval_pp": [
+      -2.926,
+      6.824
+    ]
+  },
+  "unique": 554,
+  "slots": 562,
+  "excluded": [
+    {
+      "topic": "239063a4-en",
+      "product": "Quake",
+      "difficulty": "work_report"
+    },
+    {
+      "topic": "6550982c-en",
+      "product": "Quake",
+      "difficulty": "work_report"
+    },
+    {
+      "topic": "9aff09e2-en",
+      "product": "Quake",
+      "difficulty": "work_report"
+    }
+  ],
+  "business_plan": {
+    "topics": 8,
+    "pairs": 144,
+    "business": 111,
+    "general": 112,
+    "delta_pp": -0.694,
+    "interval_pp": [
+      -9.028,
+      8.667
+    ]
+  },
+  "work_report": {
+    "topics": 13,
+    "pairs": 270,
+    "business": 217,
+    "general": 207,
+    "delta_pp": 3.704,
+    "interval_pp": [
+      -2.583,
+      8.56
+    ]
+  }
+}

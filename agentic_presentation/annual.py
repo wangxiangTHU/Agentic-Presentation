@@ -44,6 +44,15 @@ def fmt(v):
     return format(v.normalize(), "f") if v else "0"
 
 
+def signed(v):
+    return ("+" if v > 0 else "") + fmt(v)
+
+
+def named_amount(body, unit):
+    hits = re.findall(r"(?<![\d.,+\-])([0-9]+(?:\.[0-9]+)?)\s*" + re.escape(unit), body)
+    return Decimal(hits[0]) if len(hits) == 1 else None
+
+
 def pct(amount, base):
     if not base:
         raise ValueError("基数为零，不能推算比例")
@@ -116,10 +125,12 @@ def parse(text, mode=None):
     base = sum(prev)
     pages = []
 
-    def page(key, title, *, note=None, items=None, **slots):
+    def page(key, title, *, note=None, items=None, tags=(), **slots):
         if items:
             slots["items"] = [dict(zip(("heading", "body", "value"), x)) for x in items]
-        pages.append({"tags": [key], "source_note": note, "content": dict(title=title, **slots)})
+        pages.append(
+            {"tags": [key, *tags], "source_note": note, "content": dict(title=title, **slots)}
+        )
 
     def pair(title, keys):
         page(
@@ -205,12 +216,22 @@ def parse(text, mode=None):
                 ],
                 "highlight_row": focus + 1,
             },
-            note="单位为" + unit + "。差额按本年实际减去本年预算计算。",
+            tags=["可加总"],
+            note=f"单位为{unit}。实际减预算，全年净差{signed(total - expected)}{unit}。",
         )
         if "成果" in d:
             page("kpi", "三项工作的实际成果", items=rows("成果", 3, 3, 3))
         if {"差距", "原因", "待查"} & d.keys():
-            page("compare", one("差距"), items=[rows("原因", 2)[0], rows("待查", 2)[0]])
+            pair_rows = [rows("原因", 2)[0], rows("待查", 2)[0]]
+            matches = [i for i, name in enumerate(labels) if name in one("差距") and delta[i] < 0]
+            note = None
+            parts = [named_amount(body, unit) for _, body in pair_rows]
+            if len(matches) == 1 and None not in parts:
+                shortfall = -delta[matches[0]]
+                if sum(parts) != shortfall:
+                    raise ValueError("V01 已确认和待核金额之和与该分项的预算缺口不符")
+                note = f"{labels[matches[0]]}预算缺口{amount(shortfall)}，已确认和待核分别列示。"
+            page("compare", one("差距"), items=pair_rows, note=note, tags=["原因与待查"])
         if {"改进", "核心判断", "复盘结论"} & d.keys():
             page("focus", one("复盘结论"), subtitle=one("核心判断"), items=rows("改进", 2, 3, 3))
         page("closing", one("总结行动"), subtitle=one("总结安排"))
@@ -233,21 +254,37 @@ def parse(text, mode=None):
             ],
             note=one("口径"),
         )
-        idx = target.index(max(target))
+        increments = [v - old for v, old in zip(target, actual, strict=True)]
+        peak = max(increments)
+        idx = increments.index(peak)
+        scale = target.index(max(target))
+        title = (
+            f"{labels[idx]}增量最大，目标比上年多{amount(peak)}"
+            if peak > 0 and increments.count(peak) == 1
+            else "分项目标与上年实际对照"
+        )
+        if len(title) > 23:
+            title = labels[idx] + "增量最大"
+        scale_note = (
+            f"{labels[scale]}目标最高，占全年目标的{pct(target[scale], goal)}。"
+            if target.count(max(target)) == 1
+            else "最高目标有多项并列。"
+        )
         page(
-            "chart",
-            labels[idx] + "承担的目标最高" if target.count(max(target)) == 1 else "年度目标分配",
+            "dual",
+            title,
             unit=unit,
+            tags=["增量"],
             charts=[
                 {
-                    "heading": "年度目标",
+                    "heading": heading,
                     "points": [
-                        {"label": k, "value": float(v)} for k, v in zip(labels, target, strict=True)
+                        {"label": k, "value": float(v)} for k, v in zip(labels, values, strict=True)
                     ],
                 }
+                for heading, values in [("上年实际", actual), ("年度目标", target)]
             ],
-            subtitle=labels[idx] + f"占全年目标的{pct(target[idx], goal)}。",
-            note=f"单位为{unit}，占比按各项目标除以年度目标计算。",
+            note=scale_note + "增量按目标减上年实际计算。",
         )
         q = quarters["来年目标"]
         j = q.index(max(q))
@@ -271,26 +308,22 @@ def parse(text, mode=None):
         cost_unit = one("预算单位")
         if sum(costs):
             page(
-                "chart",
+                "table",
                 f"申请项目预算{fmt(sum(costs))}{cost_unit}",
                 unit=cost_unit,
-                charts=[
-                    {
-                        "heading": "项目预算",
-                        "points": [
-                            {"label": r[0], "value": float(v)}
-                            for r, v in zip(projects, costs, strict=True)
-                        ],
-                    }
-                ],
-                subtitle=projects[costs.index(max(costs))][0]
-                + f"申请{fmt(max(costs))}{cost_unit}，占总预算的{pct(max(costs), sum(costs))}。",
-                note=f"单位为{cost_unit}。金额为申请数，尚未获批。",
+                table={
+                    "headers": ["项目", "负责组", "申请金额", "验收标准"],
+                    "rows": [
+                        [r[0], r[1], fmt(v), r[4]] for r, v in zip(projects, costs, strict=True)
+                    ],
+                    "highlight_row": costs.index(max(costs)) + 1,
+                },
+                note=f"单位为{cost_unit}。金额为申请数，尚未获批。验收标准与项目排期一致。",
             )
         if "预警" in d:
             page(
                 "table",
-                "哪些情况需要立即调整",
+                "触发以下条件时，各组如何应对",
                 table={
                     "headers": ["触发条件", "负责人", "应对动作"],
                     "rows": rows("预警", 3, 2, 6),
@@ -306,5 +339,5 @@ def parse(text, mode=None):
         occasion=mode,
         theme="consulting" if plan else "ink",
         accent="#164D96" if plan else "#006353",
-        direction="briefing",
+        direction="annual",
     )

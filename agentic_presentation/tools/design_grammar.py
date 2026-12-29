@@ -16,6 +16,7 @@ from .editorial import paired
 
 
 class AdviceRequest(sectors.Context):
+    source_note: str | None = Field(None, max_length=48, min_length=1)
     layout: str
     content: AtomicContent
     tags: list[str] = Field(default_factory=list, max_length=12)
@@ -24,6 +25,7 @@ class AdviceRequest(sectors.Context):
 
 
 class Advice(StrictModel):
+    rule_ids: list[str] = Field(default_factory=list)
     goal: str
     candidates: list[str]
     references: list[str]
@@ -197,7 +199,21 @@ def get_composition_advice(root: Path, request: AdviceRequest) -> Advice:
         raise ValueError(f"{issues[0].path} {issues[0].reason}")
     args = (request.layout, request.content, request.tags, request.image_ratio)
     advice = open_design.describe(guide(*args), *args, request.direction)
-    sectors.advise(advice, request.layout, request.content, request, request.image_ratio)
+    sectors.advise(
+        advice, request.layout, request.content, request, request.image_ratio, request.tags
+    )
+    if request.direction in {"annual", "auto"}:
+        from .automatic import RawPage
+        from .finance import options
+        from .press.brief import candidates
+
+        row = RawPage(content=request.content, tags=request.tags, source_note=request.source_note)
+        advice.alternatives.update(
+            candidates(request.layout, row, next(iter(advice.rule_ids), None), request)
+        )
+        advice.alternatives.update(
+            options(request.layout, row, next(iter(advice.rule_ids), None), request)
+        )
     return advice
 
 
@@ -519,11 +535,22 @@ def reading_order(browser, slide, trial):
     # Coordinates are measured in Chromium after font substitution and wrapping.
     bounds = browser.evaluate("""() => [...document.querySelectorAll('div')].flatMap(el=>{
         if(!el.textContent.trim())return [];
-        const r=document.createRange();r.selectNodeContents(el);
-        const boxes=Array.from(r.getClientRects()).filter(b=>b.width>0);
+        const r=document.createRange(),walker=document.createTreeWalker(el,NodeFilter.SHOW_TEXT);
+        const boxes=[],lines=[];
+        let node;
+        while((node=walker.nextNode())){
+            r.selectNodeContents(node);
+            for(const b of r.getClientRects()){
+                if(!b.width||!b.height)continue;
+                boxes.push(b);
+                const line=lines.find(v=>Math.min(v.bottom,b.bottom)-Math.max(v.top,b.top)>0.5*Math.min(b.height,v.bottom-v.top));
+                if(line){line.top=Math.min(line.top,b.top);line.bottom=Math.max(line.bottom,b.bottom)}
+                else lines.push({top:b.top,bottom:b.bottom});
+            }
+        }
         if(!boxes.length)return [];
         return [{id:el.id,left:Math.min(...boxes.map(b=>b.x)),right:Math.max(...boxes.map(b=>b.right)),
-            top:boxes[0].top,bottom:boxes.at(-1).bottom,lines:boxes.length,
+            top:Math.min(...boxes.map(b=>b.top)),bottom:Math.max(...boxes.map(b=>b.bottom)),lines:lines.length,
             area:boxes.reduce((a,b)=>a+b.width*b.height,0)}];
     })""")
     title = next((b for b in bounds if b["id"] == "title"), None)

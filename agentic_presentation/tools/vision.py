@@ -388,6 +388,11 @@ def refine_slide_design(folder: Path, request: Refine) -> Refinement:
     needs_review. Optional exact compose source enables alternative treatments. auto_sample=true
     explicitly asks a supporting MCP client for up to max_rounds+1 vision calls with the boards.
     A proposed plan still needs inspection, put_slide, render and review. Never saves a slide."""
+    return review_slide(folder, request)
+
+
+def review_slide(folder, request, *, alternative=None):
+    """The local renderer may replay one preflighted contender. MCP never supplies a plan."""
     spec = task(folder)
     current = inspect(folder, request.position)
     plan = current.slide.plan
@@ -419,11 +424,28 @@ def refine_slide_design(folder: Path, request: Refine) -> Refinement:
     if state.binding != binding:
         raise ValueError("Review context changed. Restart refinement")
     stop = choose(state, request.reply)
+    if alternative is not None:
+        if (
+            state.history[0].judgment.choice != "A"
+            or len(state.history) != 1
+            or not alternative.canvas
+            or any(f.locked for f in plan.canvas.layers)
+            or any(
+                getattr(plan, k) != getattr(alternative, k)
+                for k in ("title", "slide_id", "evidence", "source_claim_ids")
+            )
+        ):
+            raise ValueError("Local alternative must preserve slide identity and unlocked evidence")
+        stop = None
     if stop or len(state.history) > request.max_rounds:
         return finish(folder, spec, current, state, stop or "Round limit reached")
     decision = request.reply.judgment
     try:
-        candidate = adjust(folder, request, state.best.plan, decision)
+        candidate = (
+            alternative
+            if alternative is not None
+            else adjust(folder, request, state.best.plan, decision)
+        )
         with renderer(current) as browser:
             trial = try_render(folder, request, spec, browser, candidate, decision.fix_contrast)
         if trial.image in state.seen:

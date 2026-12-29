@@ -74,10 +74,10 @@ def light(pixel):
 
 def probe(browser, slide):
     # Identical black/white exposures isolate the actual glyphs, including on busy photos.
-    black = exposure(browser, "div{color:black!important}")
-    white = exposure(browser, "div{color:white!important}")
+    black = exposure(browser, "div,div span{color:black!important}")
+    white = exposure(browser, "div,div span{color:white!important}")
     mask = ImageChops.difference(black, white).convert("L")
-    ground = exposure(browser, "div{color:transparent!important}")
+    ground = exposure(browser, "div,div span{color:transparent!important}")
     samples = {}
     for e in slide.elements:
         if e.type != "text":

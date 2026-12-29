@@ -1,0 +1,118 @@
+{
+  "industry": "retail",
+  "occasion": "launch",
+  "pages": [
+    {
+      "content": {
+        "title": "暮灯",
+        "kicker": "照明系列　 /　秋季新品",
+        "subtitle": "一盏给晚间阅读的桌灯",
+        "image": "light.png"
+      },
+      "tags": [
+        "cover"
+      ],
+      "source_note": "虚构品牌概念提案，产品图由 AI 生成。",
+      "evidence": [],
+      "source_claim_ids": []
+    },
+    {
+      "content": {
+        "title": "把光留在书页上",
+        "subtitle": "床边的另一半，留给已经睡着的人。"
+      },
+      "tags": [
+        "quote"
+      ],
+      "evidence": [],
+      "source_claim_ids": []
+    },
+    {
+      "content": {
+        "title": "从灯罩下沿看光",
+        "kicker": "摄影方向",
+        "subtitle": "镜头落在低矮的灯罩边缘。书页被照亮，背景逐渐隐去，观众可以看清光停在哪里。",
+        "image": "light.png"
+      },
+      "tags": [
+        "split"
+      ],
+      "evidence": [],
+      "source_claim_ids": []
+    },
+    {
+      "content": {
+        "title": "三个镜头讲完睡前十分钟",
+        "items": [
+          {
+            "heading": "亮灯",
+            "body": "镜头从暗处靠近书桌，先看到书页，再看清灯罩。"
+          },
+          {
+            "heading": "翻页",
+            "body": "手指从光里划过，纸张纹理和字行一起出现。"
+          },
+          {
+            "heading": "合书",
+            "body": "书签落进最后读过的一页，镜头停在灯的侧影。"
+          }
+        ]
+      },
+      "tags": [
+        "cards"
+      ],
+      "evidence": [],
+      "source_claim_ids": []
+    },
+    {
+      "content": {
+        "title": "让三个渠道各讲一件事",
+        "table": {
+          "headers": [
+            "渠道",
+            "画面任务",
+            "交付格式"
+          ],
+          "rows": [
+            [
+              "橱窗",
+              "看清轮廓",
+              "竖版海报"
+            ],
+            [
+              "线上商店",
+              "看清光区",
+              "横版首图"
+            ],
+            [
+              "社交平台",
+              "看到翻页",
+              "短片"
+            ]
+          ],
+          "highlight_row": 2
+        }
+      },
+      "tags": [
+        "table"
+      ],
+      "source_note": "供创意评审使用，尚未进入生产。",
+      "evidence": [],
+      "source_claim_ids": []
+    },
+    {
+      "content": {
+        "title": "先拍一晚，再定全季",
+        "subtitle": "首轮只审光区和阅读动作，通过后再扩展到其他场景。"
+      },
+      "tags": [
+        "closing"
+      ],
+      "evidence": [],
+      "source_claim_ids": []
+    }
+  ],
+  "theme": "magazine",
+  "accent": "#A14121",
+  "direction": "journal"
+}

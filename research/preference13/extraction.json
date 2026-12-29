@@ -1,0 +1,305 @@
+{
+  "sample": "v11 与 v12 导出样例，非客户模板",
+  "first": {
+    "scanned": 8,
+    "cache_hits": 0,
+    "duplicates": 0,
+    "skipped": [],
+    "pages": 62,
+    "text_bytes": 14562,
+    "files": 8,
+    "patterns": 35,
+    "themes": 38,
+    "usable_pages": 62,
+    "roles": {
+      "opener": 3,
+      "trend": 9,
+      "parts": 4,
+      "argument": 10,
+      "closing": 4,
+      "headline": 5
+    }
+  },
+  "repeat_cache_hits": 8,
+  "per_query_bytes": {
+    "argument": 1130,
+    "closing": 819,
+    "headline": 1143,
+    "opener": 922,
+    "parts": 1152,
+    "trend": 1169
+  },
+  "query_example": [
+    {
+      "large_numbers": 0,
+      "photos": 0,
+      "role": "趋势对照",
+      "slots_示例_类型_xywh百分比_字号_观察字数": [
+        [
+          "text",
+          84,
+          5,
+          11,
+          5,
+          0,
+          15
+        ],
+        [
+          "text",
+          9,
+          5,
+          33,
+          5,
+          0,
+          5
+        ],
+        [
+          "title",
+          5,
+          14,
+          90,
+          11,
+          0,
+          15
+        ],
+        [
+          "text",
+          58,
+          28,
+          11,
+          6,
+          0,
+          10
+        ],
+        [
+          "text",
+          72,
+          28,
+          11,
+          6,
+          0,
+          10
+        ],
+        [
+          "text",
+          83,
+          28,
+          11,
+          6,
+          0,
+          5
+        ],
+        [
+          "text",
+          5,
+          29,
+          14,
+          6,
+          0,
+          5
+        ]
+      ],
+      "text_boxes": 24,
+      "title_pct": [
+        5,
+        14,
+        90,
+        11
+      ],
+      "标题句式": [
+        "比较",
+        "量化"
+      ],
+      "证据类型": [
+        "口径",
+        "时间",
+        "基准"
+      ]
+    },
+    {
+      "large_numbers": 0,
+      "photos": 0,
+      "role": "趋势对照",
+      "slots_示例_类型_xywh百分比_字号_观察字数": [
+        [
+          "text",
+          83,
+          4,
+          13,
+          5,
+          0,
+          15
+        ],
+        [
+          "text",
+          5,
+          4,
+          16,
+          5,
+          0,
+          5
+        ],
+        [
+          "text",
+          5,
+          10,
+          91,
+          11,
+          0,
+          15
+        ],
+        [
+          "title",
+          43,
+          31,
+          53,
+          22,
+          0,
+          10
+        ],
+        [
+          "text",
+          5,
+          31,
+          37,
+          9,
+          0,
+          5
+        ],
+        [
+          "text",
+          5,
+          43,
+          37,
+          13,
+          0,
+          10
+        ],
+        [
+          "text",
+          23,
+          65,
+          23,
+          12,
+          0,
+          5
+        ]
+      ],
+      "text_boxes": 13,
+      "title_pct": [
+        43,
+        31,
+        53,
+        22
+      ],
+      "标题句式": [
+        "量化"
+      ],
+      "证据类型": [
+        "基准",
+        "比例"
+      ]
+    },
+    {
+      "large_numbers": 0,
+      "photos": 0,
+      "role": "趋势对照",
+      "slots_示例_类型_xywh百分比_字号_观察字数": [
+        [
+          "text",
+          84,
+          5,
+          11,
+          5,
+          0,
+          15
+        ],
+        [
+          "text",
+          9,
+          5,
+          33,
+          5,
+          0,
+          5
+        ],
+        [
+          "title",
+          5,
+          14,
+          90,
+          11,
+          0,
+          10
+        ],
+        [
+          "text",
+          7,
+          38,
+          10,
+          13,
+          0,
+          5
+        ],
+        [
+          "text",
+          37,
+          38,
+          10,
+          13,
+          0,
+          5
+        ],
+        [
+          "text",
+          67,
+          38,
+          10,
+          13,
+          0,
+          5
+        ],
+        [
+          "text",
+          17,
+          40,
+          17,
+          8,
+          0,
+          5
+        ]
+      ],
+      "text_boxes": 12,
+      "title_pct": [
+        5,
+        14,
+        90,
+        11
+      ],
+      "标题句式": [
+        "主题"
+      ],
+      "证据类型": [
+        "时间",
+        "行动"
+      ]
+    }
+  ],
+  "test_only": {
+    "matched_pages": 22,
+    "matches_by_goal": {
+      "opener": 4,
+      "headline": 3,
+      "growth": 1,
+      "trend": 1,
+      "parts": 3,
+      "closing": 4,
+      "variance": 2,
+      "argument": 3,
+      "body": 1
+    },
+    "evaluated_candidates": 265,
+    "positive_votes": 168,
+    "highest_vote": 1.994
+  }
+}

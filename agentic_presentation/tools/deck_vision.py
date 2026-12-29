@@ -26,7 +26,7 @@ from .vision import (
     UnseenTarget,
     checked,
     load_png,
-    refine_slide_design,
+    review_slide,
     store_png,
 )
 from .workspace import Workspace, atomic
@@ -219,6 +219,11 @@ def refine_deck_design(folder: Path, request: ReviewDeck) -> DeckReview:
     and compare complete sequences. Supply current render_deck evidence_ids in order.
     Return the same request with reply={turn_id,judgment} per prompt. auto_sample=true
     asks a supporting MCP client to review all pages. No saved slide or review is changed."""
+    return review_deck(folder, request)
+
+
+def review_deck(folder, request, *, alternative=None):
+    """Shared evidence-bound state machine. Only trusted local code can supply a candidate."""
     items = pages(folder)
     count = len(items)
     tokens = [checked(folder, i, p) for i, p in enumerate(items, 1)]
@@ -291,7 +296,8 @@ goal of 1..200 characters), in the language of the deck. Overall goal: {json.dum
             max_rounds=request.max_rounds,
             reply=feedback,
         )
-        result = refine_slide_design(folder, local)
+        result = review_slide(folder, local, alternative=alternative)
+        alternative = None
         if result.status == "needs_review":
             state.slide_turn = result.turn_id
             state.board = store_png(folder, Path(result.images[0]).read_bytes())

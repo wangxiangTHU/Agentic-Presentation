@@ -25,10 +25,10 @@ from .tools.guidebook import INDUSTRIES, PURPOSES
 from .tools.open_design import DIRECTIONS, LABELS, describe
 from .tools.workspace import safe_child
 
-PAPER = "#F5F5F2"
-INK = "#202527"
-SUB = "#586368"
-BLUE = "#1646B9"
+PAPER = "#F3F5F4"
+INK = "#112A2A"
+SUB = "#465D63"
+BLUE = "#006454"
 FACE = "Microsoft YaHei"
 THEMES = {
     "沿用大纲或中性": None,
@@ -129,16 +129,18 @@ class Studio:
         self.position = 0
         self.photo = None
         self.editable = []
-        window.title("Agentic Presentation    /    自动排版")
+        window.title("AutoLayout 13    /    设计工作室")
         window.configure(bg=PAPER)
         window.geometry("1160x770")
         window.minsize(940, 650)
         header = tk.Frame(window, bg=PAPER)
         header.pack(fill="x", padx=24, pady=(16, 13))
-        self.label(header, "自动排版", 18, True).pack(side="left")
-        self.label(header, "  /   Agentic Presentation", 11, fg=SUB).pack(side="left")
+        self.label(header, "AutoLayout", 18, True, fg=BLUE).pack(side="left")
+        self.label(header, "   13    /    设计工作室", 11, fg=SUB).pack(side="left")
         self.export = self.button(header, "另存为 PPTX", self.save)
         self.export.pack(side="right")
+        from .library_ui import open_library
+        self.button(header,"蒸馏模板",lambda: open_library(self.window)).pack(side="right",padx=8)
         self.export["state"] = "disabled"
         frame = tk.Frame(window, bg=PAPER)
         frame.pack(fill="both", expand=True, padx=24)
@@ -171,6 +173,18 @@ class Studio:
             directionbar, values=list(DIRECTIONS), state="readonly", font=(FACE, 10)
         )
         self.direction.current(0)
+        self.classic = tk.BooleanVar(value=False)
+        version = tk.Checkbutton(
+            directionbar,
+            text="沿用 v6",
+            bg=PAPER,
+            fg=SUB,
+            font=(FACE, 10),
+            variable=self.classic,
+            command=self.plan,
+        )
+        version.pack(side="right", padx=(6, 0))
+        self.editable.append(version)
         self.versions = {}
         self.version = tk.StringVar(value="")
         quick = self.button(header, "三版同看", lambda: self.start(batch=True))
@@ -249,6 +263,9 @@ class Studio:
         nav.pack(fill="x", pady=(0, 8))
         self.caption = self.label(nav, "生成预览", 12, True)
         self.caption.pack(side="left")
+        self.proof = self.button(nav, "整套预览", self.view_book)
+        self.proof.pack(side="right", padx=(6, 0))
+        self.proof["state"] = "disabled"
         self.swap = self.button(nav, "换版式", self.gallery)
         self.swap.pack(side="right", padx=(6, 0))
         self.swap["state"] = "disabled"
@@ -389,6 +406,8 @@ class Studio:
         theme = THEMES[self.select.get()]
         if theme:
             story.theme = theme
+            if text.splitlines()[:1] == [annual.HEADER] and not self.accent:
+                story.accent = None
         elif story.theme == "auto" and not text.startswith(("{", "[")):
             story.theme = "ink"
         if self.direction.current() != 0:
@@ -398,11 +417,15 @@ class Studio:
                 setattr(story, field, keys[box.current() - 1])
         if self.accent:
             story.accent = self.accent
+        if self.classic.get():
+            story.engine = "classic"
         return story
 
     def plan(self):
         try:
             story = self.story_from_form()
+            from .insights import enrich
+            story,_=enrich(story)
             slides = inputs(None, story.pages, asset_root=self.assets)
             ideas = []
             for key, row in slides:
@@ -414,7 +437,18 @@ class Studio:
                         ratio = pic.width / pic.height
                 advice = guide(key, row.content, row.tags, ratio)
                 describe(advice, key, row.content, row.tags, ratio, story.direction)
-                sectors.advise(advice, key, row.content, story, ratio)
+                sectors.advise(advice, key, row.content, story, ratio, row.tags)
+                from .tools import finance, industrial
+
+                advice.alternatives.update(industrial.options(key, row, story.direction))
+                advice.alternatives.update(
+                    finance.options(key, row, next(iter(advice.rule_ids), None), story)
+                )
+                from .tools.press.brief import analytical, candidates
+
+                directions = candidates(key, row, next(iter(advice.rule_ids), None), story)
+                other = analytical(key, row, next(iter(advice.rule_ids),None), story)
+                advice.alternatives = {**directions, **dict(reversed(list(other.items()))), **advice.alternatives}
                 ideas.append((row.content.title, advice))
             self.advice = ideas
             self.example_pos = 0
@@ -443,6 +477,7 @@ class Studio:
         menu.add_command(label="美术馆夜场", command=self.sample)
         menu.add_command(label="高校答辩", command=self.example_academic)
         for key, title in [
+            ("industrial", "科技画册 · 订单履约"),
             ("business", "渠道经营复盘"),
             ("research", "实验答辩"),
             ("delivery", "工程交付验收"),
@@ -590,6 +625,14 @@ class Studio:
         popup.grab_set()
         return popup
 
+    def view_book(self):
+        import webbrowser
+
+        if self.path:
+            index = self.path.parent / "studio.html"
+            if index.is_file():
+                webbrowser.open(index.as_uri())
+
     def review_page(self):
         import webbrowser
 
@@ -717,10 +760,25 @@ class Studio:
                 self.status["text"] = (
                     "已更换版式。可以继续选页或另存 PPTX。"
                     if self.results["pages"][self.position].get("manual")
-                    else f"已完成 {self.results['renders']} 次候选渲染。点击「换版式」可逐页挑选。"
+                    else self.review_summary(value.parent, self.results["renders"])
                 )
                 self.show()
         self.window.after(120, self.poll)
+
+    @staticmethod
+    def review_summary(folder, renders):
+        path = folder / "visual-review.json"
+        record = json.loads(path.read_text(encoding="utf8")) if path.is_file() else {}
+        if record.get("model"):
+            count = sum(len(turn.get("margins", [])) == 2 for turn in record["turns"])
+            message = (
+                f"本地视觉模型已评估，单页对照 {count} 页，复评换版 {len(record['adopted'])} 页"
+            )
+            if record.get("status") in {"rolled_back", "blocked"}:
+                message += "，已保留初选"
+        else:
+            message = record.get("reason", "无图文评审记录")
+        return f"已渲染 {renders} 次。{message}。"
 
     def move(self, d):
         if self.advice:
@@ -732,6 +790,11 @@ class Studio:
 
     def show(self):
         box = self.preview
+        self.proof["state"] = (
+            "normal"
+            if self.path and not self.advice and (self.path.parent / "studio.html").is_file()
+            else "disabled"
+        )
         w, h = box.winfo_width(), box.winfo_height()
         box.delete("all")
         self.swap["state"] = "disabled"
@@ -765,9 +828,11 @@ class Studio:
                     y + 30,
                     anchor="nw",
                     text=(
-                        MODES[next(iter(idea.alternatives))]
-                        + "  ·  "
-                        + next(iter(idea.alternatives.values()))
+                        "  /  ".join(
+                            list(
+                                dict.fromkeys(MODES.get(k, v) for k, v in idea.alternatives.items())
+                            )[:3]
+                        )
                         if idea.alternatives
                         else idea.goal
                     ),
@@ -815,6 +880,14 @@ class Studio:
             + (trial.get("source") or (page.get("advice") or {}).get("goal", ""))
             + "\n"
             + "    ".join(trial["reasons"][:2])
+            + (
+                "  ·  复查 "
+                + " ".join(
+                    v for v, state in trial.get("checks", {}).items() if state["status"] == "warn"
+                )
+                if any(state["status"] == "warn" for state in trial.get("checks", {}).values())
+                else ""
+            )
         )
 
     def save(self):

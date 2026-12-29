@@ -1,0 +1,1095 @@
+{
+  "edition": "2.0",
+  "media": "只用用户已有图片。缺图时在已有文案、原生图表、形状和表格间选择。",
+  "guidance": [
+    {
+      "id": "R1",
+      "scene": "年终总结",
+      "question": "先回答达标与否",
+      "layout": "balance",
+      "requires": "实际额、可比预算、同口径周期",
+      "composition": "先读结果或达成率，再读分子分母，最后查同期。",
+      "fallback": "基数为零时不写完成率，保留原数。",
+      "verify": "总额和完成率不可同时争主位。",
+      "evidence": [
+        "XC3",
+        "XB2",
+        "XI1",
+        "XK1",
+        "B1",
+        "B2",
+        "N5"
+      ],
+      "owner": "年度复盘策略",
+      "prefer": [
+        "lead",
+        "balance"
+      ]
+    },
+    {
+      "id": "R2",
+      "scene": "年终总结",
+      "question": "转折发生在哪季",
+      "layout": "quarters",
+      "requires": "四季同一指标的预算和实际",
+      "composition": "沿同一时间轴逐季对照，转折点旁写明可直接计算的差额。",
+      "fallback": "没有预算只能描述趋势，没有原因不做因果注释。",
+      "verify": "季度顺序固定，单季与累计不得混算。",
+      "evidence": [
+        "XD1",
+        "XE2",
+        "N1",
+        "N2",
+        "N3",
+        "P1"
+      ],
+      "owner": "年度复盘策略",
+      "prefer": [
+        "movement",
+        "quarters"
+      ]
+    },
+    {
+      "id": "R3",
+      "scene": "年终总结",
+      "question": "正向贡献被什么抵消",
+      "layout": "table",
+      "requires": "同范围业务分项、预算、实际、可加总声明",
+      "composition": "零线两侧分方向，保留每项差额与净额。先读最大逆向项，再看补偿项。",
+      "fallback": "比率或重复计数改用逐项对照。",
+      "verify": "净差等于各项差之和。正负方向必须保留。",
+      "evidence": [
+        "GI",
+        "N4",
+        "XC1",
+        "XF1",
+        "B1"
+      ],
+      "owner": "年度复盘策略",
+      "prefer": [
+        "variance"
+      ]
+    },
+    {
+      "id": "R4",
+      "scene": "个人述职",
+      "question": "哪项行动改变了什么",
+      "layout": "deliveries",
+      "requires": "一到三项行动、可追溯依据与结果",
+      "composition": "每行行动与读数相邻，只有可验证主项才跨列，其他结果在同一列结束。",
+      "fallback": "只给数量时描述交付，不能推定营收或原因。",
+      "verify": "行动与结果不串行，不按不同单位数值排序。",
+      "evidence": [
+        "XA3",
+        "XB2",
+        "XE3",
+        "XF1",
+        "XK1"
+      ],
+      "owner": "年度复盘策略",
+      "prefer": [
+        "results",
+        "deliveries"
+      ]
+    },
+    {
+      "id": "R5",
+      "scene": "年终总结",
+      "question": "差距中还有多少没有解释",
+      "layout": "compare",
+      "requires": "总缺口、已确认记录、未核部分",
+      "composition": "已确认与待核分栏，各自带金额和证据。负责人与下一步跟在待核项下。",
+      "fallback": "无法划分金额时并列文字，不画组成占比。",
+      "verify": "两个金额之和应等于缺口，未经确认的内容保留限定词。",
+      "evidence": [
+        "XD2",
+        "XE1",
+        "XK1",
+        "N3"
+      ],
+      "owner": "年度复盘策略",
+      "prefer": [
+        "unresolved",
+        "scope"
+      ]
+    },
+    {
+      "id": "R6",
+      "scene": "部门复盘",
+      "question": "保留什么，改变什么",
+      "layout": "focus",
+      "requires": "一个中心判断和三条行动依据",
+      "composition": "结论做主标题，三条证据纵向对齐。需要决策时单列动作和复核日。",
+      "fallback": "不足三条改为短结论或双栏，不能补造第三项。",
+      "verify": "能从每条动作回查当年依据。",
+      "evidence": [
+        "XB4",
+        "XD2",
+        "XE3",
+        "XK1"
+      ],
+      "owner": "年度复盘策略",
+      "prefer": [
+        "actions",
+        "focus-lines"
+      ]
+    },
+    {
+      "id": "P1",
+      "scene": "年初规划",
+      "question": "区分存量规模与增长来源",
+      "layout": "dual",
+      "requires": "同维度两期金额，明确读者要看规模或增量",
+      "composition": "规模以目标额排序，增量按目标减基期排序。标题、标记和行尾数值同换。",
+      "fallback": "无基期只列目标。净差为零或有负贡献时不用饼图表达贡献。",
+      "verify": "最大规模项可与最大增量项不同。分母、单位和数值必须一致。",
+      "evidence": [
+        "GI",
+        "N1",
+        "B1",
+        "B2",
+        "XK2"
+      ],
+      "owner": "年度规划策略",
+      "prefer": [
+        "drivers",
+        "range"
+      ]
+    },
+    {
+      "id": "P2",
+      "scene": "经营规划",
+      "question": "哪些路径支撑共同目标",
+      "layout": "focus",
+      "requires": "一个目标、两至三条独立路径、每条验收物",
+      "composition": "一个目标在上，路径并行，共用支持单列。不同团队承担的部分沿列对应。",
+      "fallback": "没有依赖不连箭头，两条路径可用平行对照。",
+      "verify": "每条路径能找到对应动作和交付物。",
+      "evidence": [
+        "XK2",
+        "XC2",
+        "XE1",
+        "XD1"
+      ],
+      "owner": "年度规划策略",
+      "prefer": [
+        "paths",
+        "focus-lines"
+      ]
+    },
+    {
+      "id": "P3",
+      "scene": "年初规划",
+      "question": "压力集中在哪一季",
+      "layout": "quarters",
+      "requires": "四季目标和匹配基期，若有月度动作另分层",
+      "composition": "上层按季度给总量，下层仅展开关键季的月份。跨季事项靠边。",
+      "fallback": "季度目标不能均分为虚构的月度承诺。",
+      "verify": "检查目标最高季度和增长最大季度是否混淆。",
+      "evidence": [
+        "XB1",
+        "XF2",
+        "XK3",
+        "XG2",
+        "N1"
+      ],
+      "owner": "年度规划策略",
+      "prefer": [
+        "pressure",
+        "quarters"
+      ]
+    },
+    {
+      "id": "P4",
+      "scene": "执行排期",
+      "question": "哪个部门何时交付",
+      "layout": "schedule",
+      "requires": "项目、负责组、起止季度、验收标准",
+      "composition": "部门与任务固定在左，区间共享横轴，验收物靠终点。多任务按组分子行。",
+      "fallback": "只有截止日回退节点清单，只有计划不画进度。",
+      "verify": "区间不穿过别的项目，交付人和标准始终可定位。",
+      "evidence": [
+        "XA1",
+        "XE1",
+        "XE2",
+        "GO"
+      ],
+      "owner": "年度规划策略",
+      "prefer": [
+        "timeline",
+        "schedule"
+      ]
+    },
+    {
+      "id": "P5",
+      "scene": "预算审议",
+      "question": "投入换来什么",
+      "layout": "table",
+      "requires": "项目、申请额、资源用途、验收物、审批状态",
+      "composition": "左侧聚焦申请总额，右侧每行金额对齐交付标准，状态紧贴金额。",
+      "fallback": "没有预计收益时不画回报率。金额未批准必须写申请。",
+      "verify": "明细加总一致。文字能区分预算、预测和承诺。",
+      "evidence": [
+        "XD2",
+        "XK1",
+        "XK2",
+        "B3",
+        "N5"
+      ],
+      "owner": "年度规划策略",
+      "prefer": [
+        "funds"
+      ]
+    },
+    {
+      "id": "P6",
+      "scene": "风险管理",
+      "question": "什么条件下谁要采取行动",
+      "layout": "response",
+      "requires": "触发条件、负责人、应对动作",
+      "composition": "固定三列，先读触发阈值再找执行人和动作，只有已触发才增加强调。",
+      "fallback": "没有实时读数不标红，不能因排第一而选为最高风险。",
+      "verify": "倒换行序后，同一条目身份和状态不变。",
+      "evidence": [
+        "XG1",
+        "XE1",
+        "XB4",
+        "GJ"
+      ],
+      "owner": "年度规划策略",
+      "prefer": [
+        "response"
+      ]
+    },
+    {
+      "id": "S1",
+      "scene": "演讲与发布",
+      "question": "无图也能形成主视觉",
+      "layout": "quote",
+      "requires": "一句可独立理解的话或一个有上下文的主数",
+      "composition": "用字号差建立焦点，短词或数字靠一条基线，解释只占一侧。",
+      "fallback": "长结论、需追溯比较时切换带证据的正文。",
+      "verify": "首先看到的必须是答案，不能只看到年份或序号。",
+      "evidence": [
+        "M1",
+        "M2",
+        "XB3",
+        "XH3",
+        "GK"
+      ],
+      "owner": "通用版式策略",
+      "prefer": [
+        "type-first",
+        "quote",
+        "quiet-center"
+      ]
+    },
+    {
+      "id": "S2",
+      "scene": "咨询简报",
+      "question": "主图和解释同页",
+      "layout": "chart",
+      "requires": "完整系列、可核实的一句解释",
+      "composition": "试两份宽度给图、一份给说明。把单位放在标题旁，注释紧贴数据。",
+      "fallback": "长名称先改横向，若说明仍太挤就分离附表。",
+      "verify": "读者无需在图例和正文间反复找对象，注释不盖图。",
+      "evidence": [
+        "N8",
+        "N9",
+        "P1",
+        "XC1",
+        "XI1"
+      ],
+      "owner": "通用版式策略",
+      "prefer": [
+        "bars",
+        "track",
+        "share"
+      ]
+    },
+    {
+      "id": "S3",
+      "scene": "品牌与编辑",
+      "question": "图文先分区再排字",
+      "layout": "split",
+      "requires": "用户有可用图片，主体、不可裁切区域与短说明可辨认",
+      "composition": "优先保留主体，低纹理区域可容纳文字。证据图不覆盖说明。",
+      "fallback": "无图时引用现有事实做文字版。不能凭空补现场。",
+      "verify": "主体、标尺、标签、轮廓均可辨，无裁切误导。",
+      "evidence": [
+        "XA2",
+        "XH1",
+        "XJ1",
+        "M2"
+      ],
+      "owner": "通用版式策略",
+      "prefer": [
+        "still",
+        "plate",
+        "margin",
+        "spread-left"
+      ]
+    },
+    {
+      "id": "S4",
+      "scene": "整稿节奏",
+      "question": "从总结切换到规划",
+      "layout": "divider",
+      "requires": "章节名和真实顺序",
+      "composition": "只给一个章节入口。按主题继承标题边线和色彩角色，有原图才尝试分区。",
+      "fallback": "短简报省略多余过渡页，不用装饰年份重复占据封面和正文。",
+      "verify": "相邻数据页维持对象位置，换问题时再换重心。",
+      "evidence": [
+        "XH2",
+        "XH3",
+        "XB3",
+        "M1",
+        "GK"
+      ],
+      "owner": "通用版式策略",
+      "prefer": [
+        "divider",
+        "type-first",
+        "quiet-center"
+      ]
+    },
+    {
+      "id": "S5",
+      "scene": "科研与评审",
+      "question": "结论和证据边界",
+      "layout": "compare",
+      "requires": "实际发现、观察范围、局限或待验证项",
+      "composition": "先给可支持的发现，平行区注明样本口径与外推边界。",
+      "fallback": "缺少基线不画前后改善，未验证项不可改成成果。",
+      "verify": "限制词、误差、单位和必要图注仍可读。",
+      "evidence": [
+        "P3",
+        "P1",
+        "N6",
+        "XJ1"
+      ],
+      "owner": "通用版式策略",
+      "prefer": [
+        "scope",
+        "parallel"
+      ]
+    },
+    {
+      "id": "S6",
+      "scene": "培训与交接",
+      "question": "从海报口号还原到可做的步骤",
+      "layout": "steps",
+      "requires": "按顺序执行的动作和检查条件",
+      "composition": "短动作依次展开，长说明使用上下清单。检查标准贴近动作。",
+      "fallback": "要点可并行时改用并列组，不引入流程关系。",
+      "verify": "读者能按编号找到下一步和达标条件。",
+      "evidence": [
+        "XG1",
+        "XE3",
+        "XD1",
+        "GS"
+      ],
+      "owner": "通用版式策略",
+      "prefer": [
+        "index",
+        "path",
+        "steps"
+      ]
+    },
+    {
+      "id": "S7",
+      "scene": "制造与验收",
+      "question": "先看是否阻断交付",
+      "layout": "table",
+      "requires": "项目、验收标准、实际值、处置组、状态",
+      "composition": "异常与阈值同列附近直接标注，表头清楚标单位。",
+      "fallback": "无阈值时只列实测，不能自行判定不合格。",
+      "verify": "调换项目顺序后仍然突出实际异常。",
+      "evidence": [
+        "XA1",
+        "N5",
+        "N6",
+        "B2"
+      ],
+      "owner": "通用版式策略",
+      "prefer": [
+        "acceptance"
+      ]
+    },
+    {
+      "id": "S8",
+      "scene": "经营分析",
+      "question": "层级多时选择面积或长度",
+      "layout": "chart",
+      "requires": "同一整体、树形层级、数值皆非负",
+      "composition": "粗看组合结构时限制细长矩形，精确排名时换成共轴条形。",
+      "fallback": "有负值、重复分类或需精确辨认相近值时禁止面积分配。",
+      "verify": "小块读不下时切到分层清单，不删尾部。",
+      "evidence": [
+        "GC",
+        "P2",
+        "GL",
+        "N4"
+      ],
+      "owner": "通用版式策略",
+      "prefer": [
+        "bars",
+        "track",
+        "standard"
+      ]
+    }
+  ],
+  "review": [
+    {
+      "id": "V01",
+      "aspect": "数据保真",
+      "trigger": "同一指标任一行、单位、分母、时间或状态不同",
+      "fix": "按对象名与周期逐项对照底稿，禁止仅比较总和。",
+      "example": "25、25、25、25 被改成 25、30、20、25",
+      "evidence": [
+        "XF1",
+        "B2",
+        "B3"
+      ],
+      "owner": "内容核验",
+      "policy": "block"
+    },
+    {
+      "id": "V02",
+      "aspect": "数据保真",
+      "trigger": "构成不是完整正值整体或混入重叠分类",
+      "fix": "保留原始分项改用明细，检查舍入误差来源。",
+      "example": "环形图标签合计为 119%",
+      "evidence": [
+        "GL",
+        "XC1"
+      ],
+      "owner": "内容核验",
+      "policy": "block"
+    },
+    {
+      "id": "V03",
+      "aspect": "数据保真",
+      "trigger": "日期与季度含义不符或曲线暗示不存在的增长",
+      "fix": "按真实日期区间绘图，无量值用直线节点。",
+      "example": "1 至 2 月被标成第一季度",
+      "evidence": [
+        "XB1",
+        "XB2",
+        "XK3"
+      ],
+      "owner": "内容核验",
+      "policy": "block"
+    },
+    {
+      "id": "V04",
+      "aspect": "视觉比较",
+      "trigger": "同一指标各期比较使用不同尺度或对象顺序漂移",
+      "fix": "统一值域和排序，只有问题变化时才重排。",
+      "example": "每个地区单设纵轴把小变化放到满幅",
+      "evidence": [
+        "N1",
+        "N2",
+        "GD",
+        "XD1"
+      ],
+      "owner": "图表校验",
+      "policy": "block"
+    },
+    {
+      "id": "V05",
+      "aspect": "文字可读",
+      "trigger": "实际渲染后图轴标签挤压或标记重叠",
+      "fix": "主刻度优先，移位后再精简次要标签，核心数值移至边表。",
+      "example": "省略了峰值月份却仍展示十二个重复的年份",
+      "evidence": [
+        "GA",
+        "GB",
+        "GG",
+        "N3",
+        "N9"
+      ],
+      "owner": "渲染评价",
+      "policy": "block"
+    },
+    {
+      "id": "V06",
+      "aspect": "文字可读",
+      "trigger": "中文标题行首闭标点、行末开标点或单位孤行",
+      "fix": "先试整组换行，再改列宽，最后切排法。",
+      "example": "万元拆开或句首仅一个右括号",
+      "evidence": [
+        "GS",
+        "N7"
+      ],
+      "owner": "渲染评价",
+      "policy": "penalty"
+    },
+    {
+      "id": "V07",
+      "aspect": "视觉层级",
+      "trigger": "第一观看点落在空标题、贴纸或页码",
+      "fix": "削弱多余色块，将字号与深色交给有证据的主张。",
+      "example": "三个百分比栏头压住下面的实际金额",
+      "evidence": [
+        "M1",
+        "GR",
+        "XF1"
+      ],
+      "owner": "渲染评价",
+      "policy": "penalty"
+    },
+    {
+      "id": "V08",
+      "aspect": "结构完整",
+      "trigger": "表格跨页后缺表头或同一任务被切断",
+      "fix": "按实际行高预留标题与单位，将整条记录移到下一页。",
+      "example": "金额在上一页，验收物留在下一页",
+      "evidence": [
+        "GE",
+        "N6"
+      ],
+      "owner": "结构校验",
+      "policy": "block"
+    },
+    {
+      "id": "V09",
+      "aspect": "可访问性",
+      "trigger": "状态只靠颜色，主文过小或阅读顺序与页面结构不同",
+      "fix": "再加文字、轮廓或符号。投影正文低于 18 磅时先复查。",
+      "example": "色彩被去掉后无法区分实际和计划",
+      "evidence": [
+        "N5",
+        "N6",
+        "GK",
+        "GR"
+      ],
+      "owner": "渲染评价",
+      "policy": "penalty"
+    },
+    {
+      "id": "V10",
+      "aspect": "证据位置",
+      "trigger": "注释距离目标过远、含无根据的归因或遮住峰值",
+      "fix": "移动锚点、改写为已知变化，缺因果证据时删除因果断言。",
+      "example": "两件事同时发生便写为唯一原因",
+      "evidence": [
+        "P1",
+        "N3",
+        "N9"
+      ],
+      "owner": "证据校验",
+      "policy": "block"
+    },
+    {
+      "id": "V11",
+      "aspect": "无图可用性",
+      "trigger": "没有用户图片仍建议拼图或摄影横幅",
+      "fix": "保留核心主张，按可用证据选择数字、对照、结论或步骤。",
+      "example": "缺图后仍留下大面积图片占位",
+      "evidence": [
+        "M2",
+        "XH1",
+        "XJ1"
+      ],
+      "owner": "素材校验",
+      "policy": "block"
+    },
+    {
+      "id": "V12",
+      "aspect": "阅读任务",
+      "trigger": "回顾、申请与排期混在同一层级",
+      "fix": "先定读者任务，用事实保留原有时间和审批状态，附细节查阅。",
+      "example": "把预算申请额写成年度实际支出",
+      "evidence": [
+        "XK1",
+        "XD2",
+        "XA1",
+        "B1",
+        "N5"
+      ],
+      "owner": "证据校验",
+      "policy": "block"
+    }
+  ],
+  "sources": {
+    "GA": {
+      "kind": "源码",
+      "name": "ECharts",
+      "url": "https://github.com/apache/echarts/blob/master/src/label/labelLayoutHelper.ts#L324-L348",
+      "lines": "324-348,522-546,592-609",
+      "blob": "8567811185340e7e2a67de3d2ff1aa14393bad2e",
+      "license": "Apache-2.0",
+      "licenseEvidence": "https://github.com/apache/echarts/blob/master/package.json",
+      "observed": "对标签按坐标移位，避不开时按优先级判断遮挡，旋转文本用有向框复核。",
+      "derive": "先保护目标、异常和单位。次要标签可以外移，关键值放不下时转到边表。"
+    },
+    "GB": {
+      "kind": "源码",
+      "name": "D3 Array",
+      "url": "https://github.com/d3/d3-array/blob/main/src/ticks.js#L5-L32",
+      "lines": "5-32",
+      "blob": "5868d8d20b312bd901fd3bc595d2ea9afdae2a37",
+      "license": "ISC",
+      "licenseEvidence": "https://github.com/d3/d3-array/blob/main/package.json",
+      "observed": "根据数据范围和期望刻度数先求数量级，再从易读的步长中取值，处理小数精度。",
+      "derive": "同尺度图只选一次刻度，金额不足一元时也要保留区分度。"
+    },
+    "GC": {
+      "kind": "源码",
+      "name": "D3 Hierarchy",
+      "url": "https://github.com/d3/d3-hierarchy/blob/main/src/treemap/squarify.js#L24-L49",
+      "lines": "24-49",
+      "blob": "f8010703099abb59ed7761c13e34665a8108937b",
+      "license": "ISC",
+      "licenseEvidence": "https://github.com/d3/d3-hierarchy/blob/main/package.json",
+      "observed": "矩形分组过程中持续评估最差长宽比。加入新项会使其变坏时结束当前行。",
+      "derive": "大类面积概览可尝试此法，细长区块放不下中文时改用分组条形。"
+    },
+    "GD": {
+      "kind": "源码",
+      "name": "Vega-Lite",
+      "url": "https://github.com/vega/vega-lite/blob/main/src/compile/scale/properties.ts#L418-L482",
+      "lines": "418-482",
+      "blob": "2949cc19e8331ea3b193e9e3189694eacf9f386f",
+      "license": "BSD-3-Clause",
+      "licenseEvidence": "https://github.com/vega/vega-lite/blob/main/package.json",
+      "observed": "零点策略根据显式值域、通道、标记方向和分箱条件决定。",
+      "derive": "金额条形从零起。研究趋势需要截轴时清楚写出范围，并保持跨图一致。"
+    },
+    "GE": {
+      "kind": "源码",
+      "name": "PptxGenJS",
+      "url": "https://github.com/gitbrent/PptxGenJS/blob/master/src/gen-tables.ts#L15-L39",
+      "lines": "15-39,416-466",
+      "blob": "673b00e97c6d5d82036d1b647ceb186e6d716615",
+      "license": "MIT",
+      "licenseEvidence": "https://github.com/gitbrent/PptxGenJS/blob/master/package.json",
+      "observed": "表格先估算单元格能容纳的文字，再按可用高度分页，并可重复表头。",
+      "derive": "保留标题、单位与基准列，整行迁移。中文按实际字体重测，不照用英文估算常数。"
+    },
+    "GG": {
+      "kind": "源码",
+      "name": "Chart.js",
+      "url": "https://github.com/chartjs/Chart.js/blob/master/src/core/core.scale.autoskip.js#L16-L45",
+      "lines": "16-45,112-123",
+      "blob": "0b2b82a581e1d8211f038b664c9537574bc0cb42",
+      "license": "MIT",
+      "licenseEvidence": "https://github.com/chartjs/Chart.js/blob/master/package.json",
+      "observed": "结合轴长和标签尺寸估计刻度上限，主刻度与普通刻度分开处理。",
+      "derive": "十二个月可先标季度边界，仍保留十二个数据点和关键异常月份。"
+    },
+    "GI": {
+      "kind": "源码",
+      "name": "Observable Plot",
+      "url": "https://github.com/observablehq/plot/blob/main/src/transforms/stack.js#L90-L115",
+      "lines": "90-115",
+      "blob": "f1f4e7797d85a0ca466a4943f835a0fbe0eeaa59",
+      "license": "ISC",
+      "licenseEvidence": "https://github.com/observablehq/plot/blob/main/package.json",
+      "observed": "在每组堆叠内分别累计正值、负值，保留每项起止位置。",
+      "derive": "分解增减时以零线区分方向，总净差另外标出。此逻辑不能直接替代逐项递推的瀑布图。"
+    },
+    "GJ": {
+      "kind": "源码",
+      "name": "Slidev",
+      "url": "https://github.com/slidevjs/slidev/blob/main/packages/client/layouts/two-cols.vue#L32-L43",
+      "lines": "32-43",
+      "blob": "ab7aeded12c7c9a7f67f3ae302c29e90042a8cea",
+      "license": "MIT",
+      "licenseEvidence": "https://github.com/slidevjs/slidev/blob/main/LICENSE",
+      "observed": "左右两格使用独立内容插槽，默认插槽与左栏相邻。",
+      "derive": "对称比较的标题和证据分栏绑定，不能把某一侧的例外说明放到另一侧。"
+    },
+    "GK": {
+      "kind": "源码",
+      "name": "Marp Core",
+      "url": "https://github.com/marp-team/marp-core/blob/main/themes/default.scss#L16-L44",
+      "lines": "16-44,147-180",
+      "blob": "bcac10c6e733abb4800f56e42313c1ed0b351805",
+      "license": "MIT",
+      "licenseEvidence": "https://github.com/marp-team/marp-core/blob/main/package.json",
+      "observed": "用相对层级定义标题，主题层单独设定页面内边距、主字号等参数。",
+      "derive": "常规正文与章节标题用不同字号角色，不把具体网页字号搬到 PowerPoint。"
+    },
+    "GL": {
+      "kind": "源码",
+      "name": "D3 Shape",
+      "url": "https://github.com/d3/d3-shape/blob/main/src/pie.js#L26-L53",
+      "lines": "26-53",
+      "blob": "6748f45fb6ad3da91e7a84da366b7837b6724114",
+      "license": "ISC",
+      "licenseEvidence": "https://github.com/d3/d3-shape/blob/main/package.json",
+      "observed": "角度分配用正数求和，可按值排序，弧输出仍按数据索引定位。",
+      "derive": "先核对总量和负值，再判断能否画组成图。图例顺序与对象身份必须保持。"
+    },
+    "GO": {
+      "kind": "源码",
+      "name": "Frappe Gantt",
+      "url": "https://github.com/frappe/gantt/blob/master/src/bar.js#L103-L119",
+      "lines": "103-119,678-702",
+      "blob": "5c6e6633b7431e39032e1c3b9609ede02e62d896",
+      "license": "MIT",
+      "licenseEvidence": "https://github.com/frappe/gantt/blob/master/package.json",
+      "observed": "计划预期进度与当前进度可分开显示。根据实际文字宽度与条形宽度重新放置标签。",
+      "derive": "交付条件过长移到同一行右端，只有日期时不画完成率。"
+    },
+    "GR": {
+      "kind": "源码",
+      "name": "IBM Carbon",
+      "url": "https://github.com/carbon-design-system/carbon/blob/main/packages/type/scss/_styles.scss#L186-L246",
+      "lines": "186-246,312-350",
+      "blob": "5a65d29cf14d0451e72f3fd72cfac4bd6504e072",
+      "license": "Apache-2.0",
+      "licenseEvidence": "https://github.com/carbon-design-system/carbon/blob/main/package.json",
+      "observed": "紧凑标题与展示标题是可分别取用的文字样式，部分展示标题响应宽度。",
+      "derive": "投影与会后审阅在同一主题内选择不同字阶，数字的单位和注释不随主数字同步放大。"
+    },
+    "GS": {
+      "kind": "源码",
+      "name": "Excalidraw",
+      "url": "https://github.com/excalidraw/excalidraw/blob/master/packages/element/src/textWrapping.ts#L74-L112",
+      "lines": "74-112,147-174",
+      "blob": "1931e434998aca4e7a1415f93389c33277ca6351",
+      "license": "MIT",
+      "licenseEvidence": "https://github.com/excalidraw/excalidraw/blob/master/LICENSE",
+      "observed": "软换行先识别中日韩字符和开闭标点，再限定可以断开的边界。",
+      "derive": "中文标题行首检查闭标点，行尾检查开标点，金额和单位作为一组复核。"
+    },
+    "N1": {
+      "kind": "统计规范",
+      "name": "ONS · 排序",
+      "url": "https://service-manual.ons.gov.uk/data-visualisation/guidance/ordering-in-charts",
+      "observed": "自然序列保持原顺序。一般类别可按最重要的量排序。",
+      "derive": "全年四季不能随大小重排，渠道可按本次讨论的指标排序。"
+    },
+    "N2": {
+      "kind": "统计规范",
+      "name": "ONS · 分面图",
+      "url": "https://service-manual.ons.gov.uk/data-visualisation/chart-types/small-multiple-charts",
+      "observed": "比较同一指标的多个面板须统一横轴和纵轴。",
+      "derive": "跨门店图共享域，避免小幅进步看起来像翻倍。"
+    },
+    "N3": {
+      "kind": "统计规范",
+      "name": "ONS · 注释",
+      "url": "https://service-manual.ons.gov.uk/data-visualisation/guidance/annotations",
+      "observed": "注释贴近所指数据，和图形之间保有空隙。",
+      "derive": "尖峰原因贴近尖峰，无来源时仅标事实。"
+    },
+    "N4": {
+      "kind": "统计规范",
+      "name": "ONS · 坐标轴",
+      "url": "https://service-manual.ons.gov.uk/data-visualisation/guidance/axes-and-gridlines",
+      "observed": "按图形与数值范围判断零点，正负混合时要有两侧刻度。",
+      "derive": "保留零线和基准，不能用截断柱长制造业绩落差。"
+    },
+    "N5": {
+      "kind": "商业沟通",
+      "name": "IBCS · 实际、计划与预测",
+      "url": "https://www.ibcs.com/resource/top-and-bottom-5-of-international-business-communication-standards/",
+      "observed": "用稳定的填充样式区分情景。",
+      "derive": "除颜色以外保留文字和形态，跨页锁定角色。"
+    },
+    "N6": {
+      "kind": "可读性",
+      "name": "Microsoft · PowerPoint 可访问性",
+      "url": "https://support.microsoft.com/en-us/accessibility/powerpoint/make-your-powerpoint-presentations-accessible-to-people-with-disabilities",
+      "observed": "按预期顺序阅读内容，检查字体、空白和颜色，建议 18 磅以上。",
+      "derive": "把 18 磅作为投影正文预警参考，标题、口径与单位另验。"
+    },
+    "N7": {
+      "kind": "中文排版",
+      "name": "W3C · 中文排版需求 6.1",
+      "url": "https://www.w3.org/TR/clreq/",
+      "observed": "行首、行尾和不可分离标记有专门的排版约束。",
+      "derive": "按语言、字体和最终行宽复核标点，不能只按字符总数放行。"
+    },
+    "N8": {
+      "kind": "设计系统",
+      "name": "GOV.UK · 栏宽与网格",
+      "url": "https://design-system.service.gov.uk/styles/layout/",
+      "observed": "网页用分栏限制正文行宽，常见比例包含三分之二和三分之一。",
+      "derive": "仅作为主图和旁注的候选比例，页宽、标题和密度可使其失效。"
+    },
+    "N9": {
+      "kind": "数据新闻工具",
+      "name": "Datawrapper · 注释锚点",
+      "url": "https://www.datawrapper.de/docs/how-to-create-text-annotations",
+      "observed": "改变标注位置与锚点，窄版下控制文字展开方向。",
+      "derive": "注释靠近边界时向画面内部展开，锚点始终跟随证据。"
+    },
+    "P1": {
+      "kind": "实证研究",
+      "name": "MIT Visualization · 文字和图表的平衡",
+      "url": "https://vis.csail.mit.edu/pubs/vis-text-balance/",
+      "observed": "302 人参与的单变量折线图研究观察到，文字语义与位置会影响读者复述内容，丰富注释可获偏好。",
+      "derive": "只删重复说明，不按字数奖励空白。不能推广成所有 PPT 都要加更多文字。"
+    },
+    "P2": {
+      "kind": "实证研究",
+      "name": "UW · 矩形树图感知",
+      "url": "https://idl.uw.edu/papers/perception-treemaps",
+      "observed": "比较矩形面积时，长宽比会影响判断。极细长或两者均为正方形也会降低准确性。",
+      "derive": "精确比较优先共轴长度。概览才尝试层级面积，同时保留数值。"
+    },
+    "P3": {
+      "kind": "科研出版",
+      "name": "PLOS Computational Biology · Better Figures",
+      "url": "https://journals.plos.org/ploscompbiol/article?id=10.1371%2Fjournal.pcbi.1003833",
+      "observed": "作图先确定受众和消息。",
+      "derive": "区分对外讲清发现和供同行核对，后者保留假设和口径。"
+    },
+    "M1": {
+      "kind": "设计展览",
+      "name": "Cooper Hewitt · How Posters Work",
+      "url": "https://www.cooperhewitt.org/2015/02/05/cooper-hewitt-to-present-special-exhibition-how-posters-work/",
+      "observed": "展览按焦点、缩放、文字作图、重叠等设计动作分类。",
+      "derive": "无图章节页可让核心数字或短词承担主视觉，重要证据不参与叠压。"
+    },
+    "M2": {
+      "kind": "设计展览",
+      "name": "MoMA · The New Typography",
+      "url": "https://www.moma.org/calendar/exhibitions/1013",
+      "observed": "策展文字讨论文字块与图形的非对称组织。",
+      "derive": "大数字与窄说明共享基线，以留白调节重量。无需套用展品本身。"
+    },
+    "B1": {
+      "kind": "企业公开材料",
+      "name": "雀巢 · FY25 第 9、17 页",
+      "url": "https://www.nestle.com/sites/default/files/2026-02/full-year-results-investor-presentation-2025.pdf#page=9",
+      "observed": "第 9 页区分年度表现、影响事件与下一年展望，第 17 页把目标、实际和超额来源放在同页。",
+      "derive": "先把结果与预期对上，再解释差额。跨年影响不能归错年份。"
+    },
+    "B2": {
+      "kind": "企业公开材料",
+      "name": "台积电 · 4Q25 第 4、9 页",
+      "url": "https://investor.tsmc.com/japanese/encrypt/files/encrypt_file/qr/phase4_reports/2026-01/167f67c9b64ec24a3de797b9fbc80b4aa9daa5ca/4Q25%20Presentation%20%28E%29_WoG.pdf#page=4",
+      "observed": "第 4 页保留当季、指引、前季、去年同期与变化，比例差用百分点。第 9 页金额和占比分列。",
+      "derive": "同一个时间对象保留多个比较基准，结果按口径拆列。"
+    },
+    "B3": {
+      "kind": "公共统计",
+      "name": "国家统计局 · 2025 年统计公报",
+      "url": "https://www.stats.gov.cn/sj/zxfb/202602/t20260228_1962662.html",
+      "observed": "公开检索摘要可核对表 13 对金额、增长速度及比重的区分，以及预算收入图中决算数与执行数的注释。",
+      "derive": "金额、增长和比重分开编码，跨期口径变化就近标示。仅采用摘要可见内容。"
+    },
+    "XA1": {
+      "kind": "小红书公开笔记",
+      "name": "旁门左道PPT · 用PPT表格对接项目，沟通效率太低了！",
+      "url": "https://www.xiaohongshu.com/explore/6830680a000000002100a57f",
+      "observed": "约 10 秒，活动表按筹备、预热等阶段分组，部门反复出现，日期埋在句子里。约 27 秒，责任部门占固定行，月份和阶段横跨顶端，条形表示任务时段，星标单列交付点。",
+      "likes": "6371",
+      "saves": "8580"
+    },
+    "XA2": {
+      "kind": "小红书公开笔记",
+      "name": "旁门左道PPT · 做PPT图片太花，字都看不清！咋做能高级？",
+      "url": "https://www.xiaohongshu.com/explore/6aabd587000000002503746c",
+      "observed": "人物案例中建筑竖线和左侧正文冲突。演示里将模糊副本与清晰原图叠放，成稿左侧文字区纹理弱，右侧人物仍清晰。",
+      "likes": "3413",
+      "saves": "3108"
+    },
+    "XA3": {
+      "kind": "小红书公开笔记",
+      "name": "旁门左道PPT · 领导喜欢的述职汇报PPT全在这了！",
+      "url": "https://www.xiaohongshu.com/explore/6ab3b7c80000000015007e28",
+      "observed": "约 23 秒，两项亮点分别为办公效率和行政成本。中间两个形体对应两组结论，左右各有一句结果、解释和底部证据。",
+      "likes": "1691",
+      "saves": "2031"
+    },
+    "XB1": {
+      "kind": "小红书公开笔记",
+      "name": "PPTPro · 淡人轻松掌握的工作汇报",
+      "url": "https://www.xiaohongshu.com/explore/692d304c000000001e0221ad",
+      "observed": "视频开头用圆点和上扬曲线还原年度计划。约 3 秒改成四块竖向底色加 S 形路径，阶段号从左下移到右上，文字利用路径两侧空间。",
+      "likes": "4.8万",
+      "saves": "3.4万"
+    },
+    "XB2": {
+      "kind": "小红书公开笔记",
+      "name": "PPTPro · 女朋友述职高光满满，年终奖稳了",
+      "url": "https://www.xiaohongshu.com/explore/696f1498000000001a02c75e",
+      "observed": "图 2 用顶部统计带归纳项目，图 3 用问句与散点气泡引出想法。图 6 的年度计划也出现在 B1。图 8 四项贡献横排，仅第二项加高、着深色，并写出节约成本等结果。",
+      "likes": "7278",
+      "saves": "6991"
+    },
+    "XB3": {
+      "kind": "小红书公开笔记",
+      "name": "PPTPro · 我tm什么时候才能有这思路啊",
+      "url": "https://www.xiaohongshu.com/explore/690c5e6a0000000004021fc4",
+      "observed": "视频约 2 至 3 秒，同一上半年计划，一版用超大年份与左对齐标题，另一版让人物占据右侧，标题变成第一人称问句。",
+      "likes": "1.7万",
+      "saves": "1.4万"
+    },
+    "XB4": {
+      "kind": "小红书公开笔记",
+      "name": "PPTPro · 做数据看板，一定要学会做对比",
+      "url": "https://www.xiaohongshu.com/explore/6b238ffa000000002a00f301",
+      "observed": "开头两组优缺点向两侧展开。约 4 秒，财务分析将三段文字置于同向折角内，每段正下方都有对应建议。",
+      "likes": "2016",
+      "saves": "1974"
+    },
+    "XC1": {
+      "kind": "小红书公开笔记",
+      "name": "芝士PPT · 我好像发现了PPT数据图表的密码，领导很爱",
+      "url": "https://www.xiaohongshu.com/explore/65901d93000000001d028239",
+      "observed": "图 2 上半页，左边短栏给全年金额，右边长栏给月度走势，下方按维度拆分。图 3 下半页，顶端分产品，中部左侧趋势占大头，右边一条判断和解释。",
+      "likes": "1.5万",
+      "saves": "2.1万"
+    },
+    "XC2": {
+      "kind": "小红书公开笔记",
+      "name": "芝士PPT · 做工作汇报的你，不要错过这份逻辑数据PPT",
+      "url": "https://www.xiaohongshu.com/explore/657517bc000000003403faaf",
+      "observed": "图 1 上半页和 C1 图 3 上半页共用半环和三条引线，颜色换到了绿色。图 2 上半页用两侧支点展开技术、市场，再分别放三个方法。",
+      "likes": "1.1万",
+      "saves": "1.5万"
+    },
+    "XC3": {
+      "kind": "小红书公开笔记",
+      "name": "芝士PPT · 我的半年度述职把领导拿捏了",
+      "url": "https://www.xiaohongshu.com/explore/6a607110000000000601275f",
+      "observed": "视频首画面六个第一人称问题，责任、行动、贡献占较大篇幅，下一步只分到 10%。约 6 秒进入贡献部分，先展示图表占位。",
+      "likes": "3.1万",
+      "saves": "4.2万"
+    },
+    "XD1": {
+      "kind": "小红书公开笔记",
+      "name": "职场PPT研究室 · 就改了8页PPT，领导说你今年年终稳了",
+      "url": "https://www.xiaohongshu.com/explore/6581bfd2000000001502c24f",
+      "observed": "图 1 把目标、方法和动作分层。图 2 把循环四阶段对应到四区说明。图 3 把四段季度文字变成同位置的目标与实际。图 8 把六项市场举措放到上升分层图两侧。",
+      "likes": "1.1万",
+      "saves": "1.3万"
+    },
+    "XD2": {
+      "kind": "小红书公开笔记",
+      "name": "职场PPT研究室 · 超清晰的汇报框架，领导一眼看到你的价值",
+      "url": "https://www.xiaohongshu.com/explore/6a3a01f40000000021021483",
+      "observed": "视频约 9 秒展示述职顺序，约 14 秒换成口头汇报，先交代现状与影响，随后比较方案并给建议。",
+      "likes": "3672",
+      "saves": "8204"
+    },
+    "XE1": {
+      "kind": "小红书公开笔记",
+      "name": "天蝎在做PPT · 很用心做的述职！领导说你今年年终稳了！",
+      "url": "https://www.xiaohongshu.com/explore/6767d6f40000000009014f05",
+      "observed": "图 2 下方按季度串联工作。图 4 上方项目状态靠左，横条落在共同月份轴，有当期竖线。图 5 上方按不同长度的月份段交替排布，下面给机制支持。下半页一个年度目标向两侧展开。",
+      "likes": "1951",
+      "saves": "2581"
+    },
+    "XE2": {
+      "kind": "小红书公开笔记",
+      "name": "天蝎在做PPT · 年终述职，领导看到我的工作量都震惊了！",
+      "url": "https://www.xiaohongshu.com/explore/69429c61000000001e017e49",
+      "observed": "图 3 左侧分组、右侧趋势。图 5 上半页给计划与实际进度，下半页净利润一列着色，并在其中圈出一个值。图 7 下半页按重点、职责和学习时段分层。",
+      "likes": "1842",
+      "saves": "2123"
+    },
+    "XE3": {
+      "kind": "小红书公开笔记",
+      "name": "天蝎在做PPT · 谁懂啊！领导说我的转正述职ppt稳了！",
+      "url": "https://www.xiaohongshu.com/explore/6942cafd000000001e0114f6",
+      "observed": "图 1 将四项成长按过去、现在对照。图 3 上半页梳理职责，下面用活动总数、分类及执行工作举证。",
+      "likes": "4991",
+      "saves": "4930"
+    },
+    "XF1": {
+      "kind": "小红书公开笔记",
+      "name": "序言在做PPT · 改了4页PPT，领导说你已经是next level",
+      "url": "https://www.xiaohongshu.com/explore/69689e4c000000000d008114",
+      "observed": "图 1 从三个高色块改为顶部完成率和分类数量，下方仍是三列。图 2 的四个 25% 被改成 25%、30%、20%、25%。图 3 五列先给数字再给文字。图 4 把 12 月份对齐四段工作。",
+      "likes": "4470",
+      "saves": "6270"
+    },
+    "XF2": {
+      "kind": "小红书公开笔记",
+      "name": "序言在做PPT · 靠这套500页PPT，年终总结换来加薪",
+      "url": "https://www.xiaohongshu.com/explore/693b8ec0000000001f0093a8",
+      "observed": "图 1 总数在左侧半环，分项解释向右。图 4 上方，四季共用水平轴，右边单独放跨期事项。下方每个动作的结果落在对应列底端。",
+      "likes": "3142",
+      "saves": "3389"
+    },
+    "XG1": {
+      "kind": "小红书公开笔记",
+      "name": "果实在做PPT · 领导说，我的年终述职做得清晰又明了",
+      "url": "https://www.xiaohongshu.com/explore/673aa393000000003c019061",
+      "observed": "图 1 在横向箭头上下交错写个人成长动作。图 2 则把五个工作方向放在顶端，每个方向下固定两行，分别承载方案和措施。",
+      "likes": "3237",
+      "saves": "3288"
+    },
+    "XG2": {
+      "kind": "小红书公开笔记",
+      "name": "果实在做PPT · 领导就喜欢你做的年终总结，清晰又明了",
+      "url": "https://www.xiaohongshu.com/explore/675d3b920000000002024778",
+      "observed": "图 3 用分层箭头及左右说明讲成长。图 5 并列五项工作，短标题压在每栏底部，下面还有另一排时间提示。",
+      "likes": "5903",
+      "saves": "5706"
+    },
+    "XH1": {
+      "kind": "小红书公开笔记",
+      "name": "爱做PPT的拾柒~ · PPT高级感密码，4招解锁创意图文排版",
+      "url": "https://www.xiaohongshu.com/explore/697b1192000000001a02b3b0",
+      "observed": "图 1 同一山景有切片、局部留形、左侧模糊文字区、右侧渐白文字区。图 3 演示用原图副本形成前后景。",
+      "likes": "3661",
+      "saves": "3738"
+    },
+    "XH2": {
+      "kind": "小红书公开笔记",
+      "name": "爱做PPT的拾柒~ · PPT过渡页设计，一张图的4种打开方式",
+      "url": "https://www.xiaohongshu.com/explore/6972153f000000001a0371ef",
+      "observed": "图 1 同一城市照片，序号可在左侧、斜切开口或中央。图 2 用等分窄列逐步改变透明度，保护左边的章节名。",
+      "likes": "4431",
+      "saves": "4348"
+    },
+    "XH3": {
+      "kind": "小红书公开笔记",
+      "name": "爱做PPT的拾柒~ · 1分钟解锁PPT目录页高级感玩法",
+      "url": "https://www.xiaohongshu.com/explore/68b0141d000000001c0046d8",
+      "observed": "图 1 把同组目录项排成左文右图、弧线索引、照片上并排和巨大序号分屏。图 2 展示了第一种图形裁切。",
+      "likes": "3.4万",
+      "saves": "2.8万"
+    },
+    "XI1": {
+      "kind": "小红书公开笔记",
+      "name": "橘子PPT · 工作汇报PPT数据图表，这样做就对了！",
+      "url": "https://www.xiaohongshu.com/explore/660a8be8000000001a012442",
+      "observed": "图 2 左列抽取项目数，右边区分总量、趋势和进度。图 3 上方把总额、增幅、关键季度和产品排成一行，渠道及走势在左，品类说明集中到右侧。",
+      "likes": "4052",
+      "saves": "3738"
+    },
+    "XJ1": {
+      "kind": "小红书公开笔记",
+      "name": "小希PPT · 6.给小红书姐妹改PPT，已脱敏",
+      "url": "https://www.xiaohongshu.com/explore/66555b24000000001401bb45",
+      "observed": "单张前后对照。原稿左右两个矩形，改后建筑棱线留在右侧，天空向左延展，左上给一句定位，正文分两组，底下三项数字同基线。",
+      "likes": "1.2万",
+      "saves": "7003"
+    },
+    "XK1": {
+      "kind": "小红书公开笔记",
+      "name": "秋叶AI-小雨老师 · 绝了，这个年终总结领导不夸都难",
+      "url": "https://www.xiaohongshu.com/explore/6742f3050000000006017c56",
+      "observed": "图 1 分出回顾、亮点、问题、规划。图 3 提醒先讲结果。图 5 把工作目标、量化任务和所需支持并列。借来设计输入问题，竖版教程样式不移入演示文稿。",
+      "likes": "1.3万",
+      "saves": "1.8万"
+    },
+    "XK2": {
+      "kind": "小红书公开笔记",
+      "name": "S哥的营销指南 · 营销人必看，从0-1做战略",
+      "url": "https://www.xiaohongshu.com/explore/6703c971000000001902f437",
+      "observed": "图 1 用一张战略屋把存量、新渠道、创新业务和共用支撑分开。图 2 展开制定与评估过程。图 5 把指标映射到多个部门。用来区分目标归属和跨组支持。",
+      "likes": "2251",
+      "saves": "3604"
+    },
+    "XK3": {
+      "kind": "小红书公开笔记",
+      "name": "大橘火山信息咨询 · 电商运营，2025 年目标+任务规划（表格版）",
+      "url": "https://www.xiaohongshu.com/explore/6764019e000000000800f029",
+      "observed": "图 1 季度总额下有月度销售、转化、产品和营销动作。图 2 用相同的月份表头单独排活动。学两层时间粒度和跨页同轴，完整明细留给查阅。",
+      "likes": "2428",
+      "saves": "2697"
+    }
+  }
+}

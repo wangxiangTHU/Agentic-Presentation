@@ -48,6 +48,7 @@ def ground(layer: Frame, previous: list[SlideElement], base: str) -> str | None:
         if (
             below.type == "rect"
             and not below.fade_from
+            and not below.material
             and not below.contour
             and below.opacity == 1
             and below.x <= layer.x
@@ -98,6 +99,7 @@ def compile_canvas(plan: PagePlan, spec: Task) -> SlideIR:
                     type="rect",
                     role="surface",
                     fill=paint(t, f.fill),
+                    material=f.material,
                     contour=f.contour,
                     opacity=f.opacity,
                     fade_from=f.fade_from,
@@ -118,6 +120,8 @@ def compile_canvas(plan: PagePlan, spec: Task) -> SlideIR:
                 )
             )
         elif isinstance(f, TextFrame):
+            if f.emphasis and (not isinstance(val, str) or f.emphasis[0] not in val):
+                raise ValueError("Emphasis must refer to visible copy")
             ink = paint(t, f.color or "foreground")
             bg = ground(f, elements, paper)
             if not f.color and bg and contrast(ink, bg) < 4.5:
@@ -131,6 +135,8 @@ def compile_canvas(plan: PagePlan, spec: Task) -> SlideIR:
                     type="text",
                     role="title" if f.id == "title" else "body",
                     text=val,
+                    emphasis=f.emphasis,
+                    unit_scale=f.unit_scale,
                     color=ink,
                     align=f.align,
                     font_size=f.size,

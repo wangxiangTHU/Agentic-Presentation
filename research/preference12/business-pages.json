@@ -1,0 +1,573 @@
+{
+  "revision": "d7fccfc98f6dfa74bb01ffb79f80e51a74c72d61",
+  "results": {
+    "general": {
+      "right": 33,
+      "pairs": 47,
+      "groups": 18,
+      "bootstrap95": [
+        0.483,
+        0.886
+      ]
+    },
+    "subset": {
+      "right": 24,
+      "pairs": 47,
+      "groups": 18,
+      "bootstrap95": [
+        0.353,
+        0.667
+      ]
+    },
+    "other": {
+      "right": 33,
+      "pairs": 47,
+      "groups": 18,
+      "bootstrap95": [
+        0.483,
+        0.886
+      ]
+    }
+  },
+  "samples": {
+    "group_00010": {
+      "deck": "b488a329f193325d",
+      "tags": [
+        "经营与计划"
+      ],
+      "fold": 0,
+      "overlap": 0.596,
+      "general": 0.558548,
+      "subset": 1.740007,
+      "other": 0.467532
+    },
+    "group_00203": {
+      "deck": "b488a329f193325d",
+      "tags": [
+        "经营与计划"
+      ],
+      "fold": 0,
+      "overlap": 0.618,
+      "general": 0.204454,
+      "subset": 0.342466,
+      "other": 0.198534
+    },
+    "group_00204": {
+      "deck": "b488a329f193325d",
+      "tags": [
+        "经营与计划"
+      ],
+      "fold": 0,
+      "overlap": 0.667,
+      "general": 0.505342,
+      "subset": 0.040239,
+      "other": 0.529864
+    },
+    "group_00460": {
+      "deck": "9babadf6dae6d7f4",
+      "tags": [
+        "业绩与财务",
+        "商业与市场"
+      ],
+      "fold": 0,
+      "overlap": 0.551,
+      "general": 0.050183,
+      "subset": -0.31729,
+      "other": 0.063848
+    },
+    "group_00463": {
+      "deck": "9babadf6dae6d7f4",
+      "tags": [
+        "业绩与财务",
+        "商业与市场"
+      ],
+      "fold": 0,
+      "overlap": 0.725,
+      "general": 0.100956,
+      "subset": 0.486876,
+      "other": 0.084563
+    },
+    "group_00465": {
+      "deck": "9babadf6dae6d7f4",
+      "tags": [
+        "业绩与财务",
+        "商业与市场"
+      ],
+      "fold": 0,
+      "overlap": 0.584,
+      "general": 0.095251,
+      "subset": 0.484857,
+      "other": 0.084447
+    },
+    "group_00468": {
+      "deck": "9babadf6dae6d7f4",
+      "tags": [
+        "经营与计划"
+      ],
+      "fold": 0,
+      "overlap": 0.572,
+      "general": 0.413149,
+      "subset": 0.875819,
+      "other": 0.403676
+    },
+    "group_00474": {
+      "deck": "9babadf6dae6d7f4",
+      "tags": [
+        "业绩与财务",
+        "商业与市场"
+      ],
+      "fold": 0,
+      "overlap": 0.65,
+      "general": -0.076174,
+      "subset": -0.054729,
+      "other": -0.081794
+    },
+    "group_00475": {
+      "deck": "9babadf6dae6d7f4",
+      "tags": [
+        "业绩与财务"
+      ],
+      "fold": 0,
+      "overlap": 0.557,
+      "general": 0.217919,
+      "subset": 0.200982,
+      "other": 0.221265
+    },
+    "group_00958": {
+      "deck": "5e69fae7f8c9d0c8",
+      "tags": [
+        "经营与计划"
+      ],
+      "fold": 0,
+      "overlap": 0.561,
+      "general": 0.437632,
+      "subset": 0.333515,
+      "other": 0.459331
+    },
+    "group_00964": {
+      "deck": "5e69fae7f8c9d0c8",
+      "tags": [
+        "业绩与财务",
+        "经营与计划"
+      ],
+      "fold": 0,
+      "overlap": 0.627,
+      "general": 0.375969,
+      "subset": 0.006593,
+      "other": 0.41198
+    },
+    "group_00150": {
+      "deck": "f96ffb6482093fbd",
+      "tags": [
+        "经营与计划"
+      ],
+      "fold": 1,
+      "overlap": 0.972,
+      "general": 0.314312,
+      "subset": 0.252488,
+      "other": 0.32533
+    },
+    "group_00186": {
+      "deck": "c4174c5652d70585",
+      "tags": [
+        "业绩与财务",
+        "商业与市场"
+      ],
+      "fold": 1,
+      "overlap": 0.818,
+      "general": 0.643045,
+      "subset": 0.89159,
+      "other": 0.620051
+    },
+    "group_00319": {
+      "deck": "20ef7d5f3a0110ce",
+      "tags": [
+        "业绩与财务"
+      ],
+      "fold": 1,
+      "overlap": 0.59,
+      "general": 0.037076,
+      "subset": -0.154676,
+      "other": 0.037654
+    },
+    "group_00337": {
+      "deck": "b42628218907db7d",
+      "tags": [
+        "业绩与财务",
+        "经营与计划"
+      ],
+      "fold": 1,
+      "overlap": 0.653,
+      "general": -0.938604,
+      "subset": -0.137636,
+      "other": -0.927672
+    },
+    "group_00340": {
+      "deck": "b42628218907db7d",
+      "tags": [
+        "业绩与财务",
+        "商业与市场",
+        "经营与计划"
+      ],
+      "fold": 1,
+      "overlap": 0.751,
+      "general": 0.16439,
+      "subset": -0.111116,
+      "other": 0.176907
+    },
+    "group_00356": {
+      "deck": "c4f604f03a563bdf",
+      "tags": [
+        "商业与市场"
+      ],
+      "fold": 1,
+      "overlap": 0.613,
+      "general": -0.667211,
+      "subset": -1.079875,
+      "other": -0.631095
+    },
+    "group_00357": {
+      "deck": "c4f604f03a563bdf",
+      "tags": [
+        "经营与计划"
+      ],
+      "fold": 1,
+      "overlap": 0.678,
+      "general": -0.325392,
+      "subset": -0.266385,
+      "other": -0.317258
+    },
+    "group_00400": {
+      "deck": "c4f604f03a563bdf",
+      "tags": [
+        "业绩与财务",
+        "商业与市场",
+        "经营与计划"
+      ],
+      "fold": 1,
+      "overlap": 0.81,
+      "general": 0.24193,
+      "subset": 0.271009,
+      "other": 0.247454
+    },
+    "group_00402": {
+      "deck": "c4f604f03a563bdf",
+      "tags": [
+        "商业与市场",
+        "经营与计划"
+      ],
+      "fold": 1,
+      "overlap": 0.56,
+      "general": 0.425259,
+      "subset": -0.307757,
+      "other": 0.461363
+    },
+    "group_00403": {
+      "deck": "c4f604f03a563bdf",
+      "tags": [
+        "经营与计划"
+      ],
+      "fold": 1,
+      "overlap": 0.619,
+      "general": -0.069311,
+      "subset": -0.950769,
+      "other": -0.030086
+    },
+    "group_00060": {
+      "deck": "421ffc03c7646566",
+      "tags": [
+        "业绩与财务"
+      ],
+      "fold": 2,
+      "overlap": 0.604,
+      "general": -0.155899,
+      "subset": -1.112943,
+      "other": -0.11195
+    },
+    "group_00061": {
+      "deck": "421ffc03c7646566",
+      "tags": [
+        "业绩与财务"
+      ],
+      "fold": 2,
+      "overlap": 0.604,
+      "general": -0.104998,
+      "subset": 0.7881,
+      "other": -0.158574
+    },
+    "group_00062": {
+      "deck": "421ffc03c7646566",
+      "tags": [
+        "业绩与财务",
+        "经营与计划"
+      ],
+      "fold": 2,
+      "overlap": 0.733,
+      "general": -0.019069,
+      "subset": -0.216296,
+      "other": -0.010888
+    },
+    "group_00063": {
+      "deck": "421ffc03c7646566",
+      "tags": [
+        "商业与市场",
+        "经营与计划"
+      ],
+      "fold": 2,
+      "overlap": 0.555,
+      "general": -0.142507,
+      "subset": -0.005462,
+      "other": -0.145424
+    },
+    "group_00064": {
+      "deck": "421ffc03c7646566",
+      "tags": [
+        "经营与计划"
+      ],
+      "fold": 2,
+      "overlap": 0.774,
+      "general": 0.209289,
+      "subset": 0.25824,
+      "other": 0.196823
+    },
+    "group_00065": {
+      "deck": "421ffc03c7646566",
+      "tags": [
+        "商业与市场",
+        "经营与计划"
+      ],
+      "fold": 2,
+      "overlap": 0.881,
+      "general": -0.057345,
+      "subset": -0.693011,
+      "other": -0.00946
+    },
+    "group_00101": {
+      "deck": "a294c6f95f44a6ad",
+      "tags": [
+        "经营与计划"
+      ],
+      "fold": 2,
+      "overlap": 0.722,
+      "general": -0.06601,
+      "subset": -0.649999,
+      "other": -0.047837
+    },
+    "group_00583": {
+      "deck": "e0a82670ffb0367d",
+      "tags": [
+        "经营与计划"
+      ],
+      "fold": 2,
+      "overlap": 0.605,
+      "general": -0.806746,
+      "subset": -1.177181,
+      "other": -0.777861
+    },
+    "group_00986": {
+      "deck": "5f89d674498ae0d8",
+      "tags": [
+        "商业与市场"
+      ],
+      "fold": 2,
+      "overlap": 0.662,
+      "general": 0.073107,
+      "subset": 0.114257,
+      "other": 0.087272
+    },
+    "group_00995": {
+      "deck": "af63f21f8ecb83aa",
+      "tags": [
+        "商业与市场"
+      ],
+      "fold": 2,
+      "overlap": 0.865,
+      "general": -0.630896,
+      "subset": -2.26167,
+      "other": -0.539466
+    },
+    "group_00996": {
+      "deck": "af63f21f8ecb83aa",
+      "tags": [
+        "经营与计划"
+      ],
+      "fold": 2,
+      "overlap": 0.802,
+      "general": 0.040922,
+      "subset": -0.652842,
+      "other": 0.091885
+    },
+    "group_00999": {
+      "deck": "af63f21f8ecb83aa",
+      "tags": [
+        "经营与计划"
+      ],
+      "fold": 2,
+      "overlap": 0.687,
+      "general": 0.941342,
+      "subset": 1.394139,
+      "other": 0.881748
+    },
+    "group_00034": {
+      "deck": "79723fbf42bf2152",
+      "tags": [
+        "商业与市场"
+      ],
+      "fold": 4,
+      "overlap": 0.608,
+      "general": 0.113472,
+      "subset": 0.918632,
+      "other": 0.061595
+    },
+    "group_00035": {
+      "deck": "79723fbf42bf2152",
+      "tags": [
+        "商业与市场"
+      ],
+      "fold": 4,
+      "overlap": 0.789,
+      "general": 0.164184,
+      "subset": -0.509702,
+      "other": 0.179527
+    },
+    "group_00036": {
+      "deck": "79723fbf42bf2152",
+      "tags": [
+        "经营与计划"
+      ],
+      "fold": 4,
+      "overlap": 0.877,
+      "general": 0.632158,
+      "subset": -0.025803,
+      "other": 0.667786
+    },
+    "group_00038": {
+      "deck": "79723fbf42bf2152",
+      "tags": [
+        "商业与市场",
+        "经营与计划"
+      ],
+      "fold": 4,
+      "overlap": 0.852,
+      "general": 0.151002,
+      "subset": 0.33947,
+      "other": 0.152589
+    },
+    "group_00039": {
+      "deck": "79723fbf42bf2152",
+      "tags": [
+        "商业与市场"
+      ],
+      "fold": 4,
+      "overlap": 0.726,
+      "general": 0.578047,
+      "subset": -0.270751,
+      "other": 0.619558
+    },
+    "group_00041": {
+      "deck": "79723fbf42bf2152",
+      "tags": [
+        "商业与市场"
+      ],
+      "fold": 4,
+      "overlap": 0.688,
+      "general": 0.703684,
+      "subset": -0.224926,
+      "other": 0.752756
+    },
+    "group_00042": {
+      "deck": "79723fbf42bf2152",
+      "tags": [
+        "商业与市场",
+        "经营与计划"
+      ],
+      "fold": 4,
+      "overlap": 0.726,
+      "general": 0.627874,
+      "subset": 0.782704,
+      "other": 0.615131
+    },
+    "group_00046": {
+      "deck": "79723fbf42bf2152",
+      "tags": [
+        "商业与市场"
+      ],
+      "fold": 4,
+      "overlap": 0.721,
+      "general": 1.365153,
+      "subset": 1.664535,
+      "other": 1.348529
+    },
+    "group_00047": {
+      "deck": "79723fbf42bf2152",
+      "tags": [
+        "商业与市场",
+        "经营与计划"
+      ],
+      "fold": 4,
+      "overlap": 0.722,
+      "general": 0.682033,
+      "subset": 1.088699,
+      "other": 0.657827
+    },
+    "group_00143": {
+      "deck": "2831dd223e5a2561",
+      "tags": [
+        "业绩与财务",
+        "经营与计划"
+      ],
+      "fold": 4,
+      "overlap": 0.851,
+      "general": 0.013583,
+      "subset": -0.752696,
+      "other": 0.038114
+    },
+    "group_00247": {
+      "deck": "ce55ab8962ffd480",
+      "tags": [
+        "经营与计划"
+      ],
+      "fold": 4,
+      "overlap": 0.659,
+      "general": -0.107892,
+      "subset": -0.603829,
+      "other": -0.066087
+    },
+    "group_00384": {
+      "deck": "fd36a70a45319258",
+      "tags": [
+        "经营与计划"
+      ],
+      "fold": 4,
+      "overlap": 0.624,
+      "general": 0.520379,
+      "subset": 0.694552,
+      "other": 0.544195
+    },
+    "group_00821": {
+      "deck": "ad3c3ed684a1db26",
+      "tags": [
+        "业绩与财务",
+        "商业与市场",
+        "经营与计划"
+      ],
+      "fold": 4,
+      "overlap": 0.768,
+      "general": 0.89342,
+      "subset": 2.138509,
+      "other": 0.866977
+    },
+    "group_00823": {
+      "deck": "ad3c3ed684a1db26",
+      "tags": [
+        "业绩与财务",
+        "商业与市场"
+      ],
+      "fold": 4,
+      "overlap": 0.565,
+      "general": 0.353916,
+      "subset": 0.842648,
+      "other": 0.333352
+    }
+  }
+}

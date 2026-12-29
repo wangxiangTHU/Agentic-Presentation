@@ -1,0 +1,240 @@
+{
+  "theme": "tech",
+  "direction": "industrial",
+  "pages": [
+    {
+      "content": {
+        "title": "让订单早一天出仓",
+        "kicker": "仓储运营   /   两周试点",
+        "image": "dock.jpg",
+        "subtitle": "先缩短派单间隔，再增加一次揽收。"
+      },
+      "source_note": "单仓试点提案，数据与场景均为模拟。"
+    },
+    {
+      "content": {
+        "title": "订单在哪儿等得最久？",
+        "items": [
+          {
+            "heading": "出仓总耗时",
+            "body": "从接单到交接",
+            "value": "48 小时"
+          },
+          {
+            "heading": "等待拣货",
+            "body": "从接单到首次扫码",
+            "value": "28 小时"
+          },
+          {
+            "heading": "等待揽收",
+            "body": "从封箱到承运商接货",
+            "value": "12 小时"
+          }
+        ]
+      },
+      "gallery": [
+        "pick.jpg",
+        "scan.jpg",
+        "aisle.jpg"
+      ]
+    },
+    {
+      "content": {
+        "title": "两段等待占用 40 小时",
+        "charts": [
+          {
+            "heading": "各环节平均耗时",
+            "points": [
+              {
+                "label": "等待拣货",
+                "value": 28
+              },
+              {
+                "label": "打包复核",
+                "value": 4
+              },
+              {
+                "label": "等待揽收",
+                "value": 12
+              },
+              {
+                "label": "转运交接",
+                "value": 4
+              }
+            ]
+          }
+        ],
+        "unit": "小时",
+        "subtitle": "只改派单和揽收节奏，保留原有复核与交接时间。"
+      }
+    },
+    {
+      "content": {
+        "title": "四次记录，还原一单的完整耗时",
+        "items": [
+          {
+            "heading": "系统接单",
+            "body": "记录订单进入仓库系统的时间。"
+          },
+          {
+            "heading": "开始拣货",
+            "body": "以首次扫描货位为准。"
+          },
+          {
+            "heading": "打包复核",
+            "body": "封箱时扫描包裹面单。"
+          },
+          {
+            "heading": "承运交接",
+            "body": "司机扫码确认接货。"
+          }
+        ]
+      },
+      "gallery": [
+        "plan.jpg",
+        "pick.jpg",
+        "scan.jpg",
+        "truck.jpg"
+      ],
+      "metric": {
+        "label": "试点出仓目标",
+        "value": "24 小时"
+      }
+    },
+    {
+      "content": {
+        "title": "一张订单需要六方配合",
+        "subtitle": "准时出仓"
+      },
+      "relations": [
+        {
+          "heading": "订单组",
+          "body": "标记当天的发货批次。"
+        },
+        {
+          "heading": "拣货组",
+          "body": "每两小时接收新任务。"
+        },
+        {
+          "heading": "复核组",
+          "body": "扫描面单，核对件数。"
+        },
+        {
+          "heading": "调度组",
+          "body": "核实车辆与月台时段。"
+        },
+        {
+          "heading": "承运商",
+          "body": "确认新增揽收班次。"
+        },
+        {
+          "heading": "数据组",
+          "body": "汇总每班的等待时长。"
+        }
+      ]
+    },
+    {
+      "content": {
+        "title": "两项调整各节省多少时间？",
+        "items": [
+          {
+            "heading": "滚动派单",
+            "body": "拣货等待从 28 小时降至 8 小时。"
+          },
+          {
+            "heading": "增加揽收",
+            "body": "揽收等待从 12 小时降至 8 小时。"
+          }
+        ]
+      },
+      "tags": [
+        "对比"
+      ],
+      "gallery": [
+        "pick.jpg",
+        "dock.jpg"
+      ],
+      "metric": {
+        "label": "预计每单节省",
+        "value": "24 小时"
+      },
+      "source_note": "以上为试点目标，实际节省时间以两周后的复核结果为准。"
+    },
+    {
+      "content": {
+        "title": "如何判断试点有效？",
+        "subtitle": "同仓对照",
+        "items": [
+          {
+            "heading": "分组前",
+            "body": "按班次和件数分层，随机分配订单。"
+          },
+          {
+            "heading": "试验中",
+            "body": "对照组保持原来的派单和揽收班次。"
+          },
+          {
+            "heading": "两周后",
+            "body": "比较两组出仓耗时和错发率。"
+          }
+        ]
+      }
+    },
+    {
+      "content": {
+        "title": "每天核对四个环节",
+        "items": [
+          {
+            "heading": "派单",
+            "body": "班组长核对两次派单的间隔。"
+          },
+          {
+            "heading": "拣货",
+            "body": "抽查首个扫码时间。"
+          },
+          {
+            "heading": "复核",
+            "body": "登记错发与漏发。"
+          },
+          {
+            "heading": "交接",
+            "body": "核对新增车辆到仓时间。"
+          }
+        ]
+      }
+    },
+    {
+      "content": {
+        "title": "试点结束后核对三项结果",
+        "items": [
+          {
+            "heading": "出仓时间",
+            "body": "每单平均耗时目标",
+            "value": "24 小时"
+          },
+          {
+            "heading": "拣货等待",
+            "body": "接单至首次扫码的目标",
+            "value": "8 小时"
+          },
+          {
+            "heading": "揽收等待",
+            "body": "封箱后等待接货的目标",
+            "value": "8 小时"
+          }
+        ]
+      },
+      "gallery": [
+        "plan.jpg"
+      ],
+      "source_note": "拣货等待从系统接单算起。各项目标需用实际记录复核。"
+    },
+    {
+      "content": {
+        "title": "申请单仓试行两周",
+        "image": "truck.jpg",
+        "subtitle": "本周五前确定班组和车辆，两周后根据耗时与错发率决定是否推广。"
+      }
+    }
+  ]
+}

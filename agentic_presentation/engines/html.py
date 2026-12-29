@@ -38,7 +38,7 @@ div,img {{position:absolute;object-fit:contain;white-space:pre-wrap;overflow-wra
                 body.append(f'<img id="{key}" style="{box}" src="{image_url(assets / el.asset)}">')
         elif el.type == "rect":
             if el.contour:
-                vertices = ",".join(f"{100*x:.4f}% {100*y:.4f}%" for x,y in el.contour)
+                vertices = ",".join(f"{100 * x:.4f}% {100 * y:.4f}%" for x, y in el.contour)
                 box += f";clip-path:polygon({vertices})"
             if el.opacity < 1:
                 box += f";opacity:{el.opacity}"
@@ -52,8 +52,22 @@ div,img {{position:absolute;object-fit:contain;white-space:pre-wrap;overflow-wra
                     for at, opacity in FADE_STOPS
                 )
                 fill = f"linear-gradient(to {target},{stops})"
+            radius = f"{el.radius}in"
+            if mat := el.material:
+                if mat.geometry != "rect":
+                    radius = "50%"
+                if mat.stops:
+                    stops = ",".join(f"{color} {pos * 100}%" for pos, color in mat.stops)
+                    fill = f"linear-gradient({mat.angle + 90}deg,{stops})"
+                    if mat.radial:
+                        fill = f"radial-gradient(ellipse 85% 85% at 30% 72%,{stops})"
+                if mat.geometry == "orbit":
+                    box += f";box-sizing:border-box;border:1px dashed {el.fill}"
+                    fill = "transparent"
+                if mat.shadow:
+                    box += f";box-shadow:0 9px 22px {mat.shadow}30"
             body.append(
-                f'<div id="{key}" style="{box};background:{fill};border-radius:{el.radius}in"></div>'
+                f'<div id="{key}" style="{box};background:{fill};border-radius:{radius}"></div>'
             )
         elif el.type == "text":
             if el.vertical:
@@ -65,7 +79,23 @@ div,img {{position:absolute;object-fit:contain;white-space:pre-wrap;overflow-wra
             heavy = el.bold if el.bold is not None else el.role in ("title", "metric")
             weight = 700 if heavy else 400
             style = f"{box};text-align:{el.align};font-size:{el.font_size}pt;font-weight:{weight};color:{el.color}"
-            body.append(f'<div id="{key}" style="{style}">{escape(el.text)}</div>')
+            phrase = escape(el.text)
+            if el.unit_scale < 1 and not el.emphasis:
+                from .type_runs import metric_runs
+
+                phrase = "".join(
+                    f'<span style="font-size:{scale}em">{escape(part)}</span>'
+                    for part, scale in metric_runs(el.text, el.unit_scale)
+                )
+            if el.emphasis:
+                word, tone = el.emphasis
+                left, found, right = el.text.partition(word)
+                phrase = (
+                    escape(left)
+                    + f'<span style="color:{tone}">{escape(found)}</span>'
+                    + escape(right)
+                )
+            body.append(f'<div id="{key}" style="{style}">{phrase}</div>')
         else:
             raise ValueError("Unsupported preview element")
     return "\n".join(body)
@@ -89,7 +119,12 @@ def browser_page(executable: Path, width: float, height: float):
 def measure_overflow(page, source: str, *, single_image=None) -> list[str]:
     page.set_content(source, wait_until="load", timeout=15000)
     if single_image is not None:
-        page.evaluate("src=>{document.images[0].src=src}", single_image)
+        page.evaluate(
+            """src=>{for(const [i,img] of Array.from(document.images).entries()){
+            img.src=Array.isArray(src)?src[i]:src
+        }}""",
+            single_image,
+        )
     return page.evaluate("""async () => {
         await document.fonts.ready;
         await Promise.all(Array.from(document.images, i=>i.decode()));
