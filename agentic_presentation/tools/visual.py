@@ -121,6 +121,48 @@ def inspect_opening(browser, style, warnings):
     return round(share, 4)
 
 
+def check_contrast(browser, slide, plan, repair):
+    """Measure the loaded page and optionally adjust unlocked text on the candidate."""
+    frames = (
+        {f.id: f for f in plan.canvas.layers if isinstance(f, TextFrame)} if plan.canvas else {}
+    )
+    samples = probe(browser, slide)
+    t = slide.tokens
+    readings, changes = [], []
+    for el in slide.elements:
+        if el.type != "text":
+            continue
+        value = reading(el, samples[el.id], el.color)
+        readings.append(value)
+        frame = frames.get(el.id)
+        if not (repair and value.weak and value.samples and frame and not frame.locked):
+            continue
+        for code in dict.fromkeys([t.foreground, t.background, t.accent, "#FFFFFF", "#000000"]):
+            if not reading(el, samples[el.id], code).weak:
+                frame.color = code
+                changes.append(el.id)
+                break
+    return readings, changes
+
+
+def load_verified(browser, folder, current, pos):
+    """Load the exact slide for sampling after checking its preview record."""
+    source = rgb(qa(folder, f"slide-{pos}.png").read_bytes())
+    actual = rgb(capture(browser, current.slide, folder))
+    if source.size != actual.size:
+        raise ValueError(f"Slide {pos} preview size changed. Render slide again")
+    # Separate Chrome processes can round an antialiased edge differently.
+    difference = ImageChops.difference(actual, source)
+    if (
+        any(hi > 2 for _, hi in difference.getextrema())
+        or sum(sum(channel.histogram()[1:]) for channel in difference.split())
+        > 0.001 * source.width * source.height
+    ):
+        raise ValueError(
+            f"Slide {pos} preview changed at {difference.getbbox()}. Render slide again"
+        )
+
+
 def analyze_render(folder: Path, request: Analyze) -> Visual:
     """Measure contrast at actual glyph positions in a current preview. Optional opening_style checks visible photo area. repair renders a proposed canvas without saving or approving it."""
     pos = request.position
@@ -135,56 +177,23 @@ def analyze_render(folder: Path, request: Analyze) -> Visual:
         raise ValueError("Provide current render evidence without overflow")
     original = qa(folder, f"slide-{pos}.png")
     plan = current.slide.plan.model_copy(deep=True)
-    frames = (
-        {f.id: f for f in plan.canvas.layers if isinstance(f, TextFrame)} if plan.canvas else {}
-    )
     images = [str(original)]
-    before, changes, warnings = [], [], []
+    warnings = []
     with renderer(current) as browser:
-        source = rgb(original.read_bytes())
-        # File hashes and the evidence token are checked exactly by preview().
-        # Separate Chrome processes can round an antialiased edge differently.
-        difference = ImageChops.difference(rgb(capture(browser, current.slide, folder)), source)
-        if (
-            any(hi > 2 for _, hi in difference.getextrema())
-            or sum(sum(channel.histogram()[1:]) for channel in difference.split())
-            > 0.001 * source.width * source.height
-        ):
-            raise ValueError(
-                f"Slide {pos} preview changed at {difference.getbbox()}. Render slide again"
-            )
+        load_verified(browser, folder, current, pos)
         share = (
             inspect_opening(browser, request.opening_style, warnings)
             if request.opening_style
             else None
         )
-        samples = probe(browser, current.slide)
-        t = current.slide.tokens
-        for el in current.slide.elements:
-            if el.type != "text":
-                continue
-            value = reading(el, samples[el.id], el.color)
-            before.append(value)
-            frame = frames.get(el.id)
-            if not (request.repair and value.weak and value.samples and frame and not frame.locked):
-                continue
-            for code in dict.fromkeys([t.foreground, t.background, t.accent, "#FFFFFF", "#000000"]):
-                if not reading(el, samples[el.id], code).weak:
-                    frame.color = code
-                    changes.append(el.id)
-                    break
+        before, changes = check_contrast(browser, current.slide, plan, request.repair)
         after = before
         if changes:
             candidate = evaluate(folder, task(folder), plan)
             if not candidate.validation.passed:
                 raise ValueError("Proposed canvas failed validation")
             result = capture(browser, candidate.slide, folder)
-            samples = probe(browser, candidate.slide)
-            after = [
-                reading(e, samples[e.id], e.color)
-                for e in candidate.slide.elements
-                if e.type == "text"
-            ]
+            after, _ = check_contrast(browser, candidate.slide, plan, False)
             if any(v.weak and v.id in changes for v in after):
                 raise ValueError("Candidate did not improve weak contrast. Recompose instead")
             path = qa(folder, f"candidate-{pos}-{digest(result)[:16]}.png")

@@ -21,46 +21,60 @@ from .pages import Inspection, Page, Put, file_hash, inspect, page_file, put_sli
 from .rendering import Build, preview, qa
 from .workspace import Workspace, safe_child, save, task
 
+EditValue = Copy | BarValue | BridgeValue
+
+
+def replace_values(plan: PagePlan, edits: dict[str, EditValue]) -> PagePlan:
+    """Resolve public element IDs first, then validate all replacements together."""
+    data = plan.model_dump()
+    bindings = (
+        {key: key for key in plan.content}
+        if plan.canvas
+        else {component.id: component.bind for component in plan.components}
+    )
+    for key, value in edits.items():
+        if key == "title":
+            data["title"] = value
+        elif key in bindings:
+            data["content"][bindings[key]] = value
+        else:
+            raise ValueError(f"Unknown element ID: {key}")
+    return PagePlan.model_validate(data)
+
 
 class Patch(Page):
     expected_revision: str
     element_id: Identifier
-    value: Copy | BarValue | BridgeValue | None = None
+    value: EditValue | None = None
     layer: Layer | None = None
 
 
 def apply_slide_patch(folder: Path, request: Patch) -> Inspection:
     """Replace one value, the title, or a whole canvas layer by ID using the current revision."""
     old = inspect(folder, request.position)
-    plan = old.slide.plan.model_dump()
+    if old.revision != request.expected_revision:
+        raise ValueError("Stale revision")
     if (request.value is None) == (request.layer is None):
         raise ValueError("Supply exactly one value or canvas layer")
     if request.layer is not None:
         if not old.slide.plan.canvas or request.element_id != request.layer.id:
             raise ValueError("Canvas edit must keep the layer ID")
-        layers = plan["canvas"]["layers"]
+        data = old.slide.plan.model_dump()
+        layers = data["canvas"]["layers"]
         idx = next((i for i, f in enumerate(layers) if f["id"] == request.element_id), None)
         if idx is None or layers[idx]["kind"] != request.layer.kind:
             raise ValueError("Unknown layer or changed kind")
         layers[idx] = request.layer.model_dump()
-    elif request.element_id == "title":
-        plan["title"] = request.value
-    elif old.slide.plan.canvas:
-        if request.element_id not in plan["content"]:
-            raise ValueError("Unknown content ID")
-        plan["content"][request.element_id] = request.value
+        plan = PagePlan.model_validate(data)
     else:
-        item = next((c for c in old.slide.plan.components if c.id == request.element_id), None)
-        if not item:
-            raise ValueError("Unknown element ID")
-        plan["content"][item.bind] = request.value
+        plan = replace_values(old.slide.plan, {request.element_id: request.value})
     return put_slide(
         folder,
         Put(
             workspace_id=request.workspace_id,
             position=request.position,
             expected_revision=request.expected_revision,
-            plan=PagePlan.model_validate(plan),
+            plan=plan,
         ),
     )
 

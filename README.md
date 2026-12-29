@@ -1,6 +1,44 @@
-# Agentic Presentation
+# Agentic Presentation · AI 原生的演示文稿设计引擎
 
-用户自己的 AI 负责叙事和构图，可以逐页决定图层、留白、字号、图文比例与重点。
+让 AI 从经过复核的设计中选取可复用的做法，把内容和设计意图编译成可编辑的 PowerPoint，
+并在提交改动前检查实际画面。当前支持本地 MCP 和命令行。
+
+[架构与长期路线图](docs/architecture.md) · [整稿自主设计](docs/deck-direction.md) · [改稿与案例复用](docs/revision-and-cases.md)
+
+## 先看同一份内容的两种排法
+
+宿主 AI 把目标、听众和按页组织的材料交给 `design_deck`。引擎按内容选组件、比较构图、
+测量文字与图片，再为整套稿选择组合。导出后用 `audit_deck_design` 定位小字、反差不足、
+重复构图和标题样式偏移。所有方案都可以用原来的编辑工具调整。
+
+在装有 Python 3.11+、中文字体和 Chrome / Edge 的机器上运行以下命令。
+如需 PowerPoint 或 LibreOffice 回读图，请按下方环境说明安装对应软件。
+
+```sh
+python -m pip install -e ".[mcp,render,pdf]"
+python -m examples.autonomous_deck --root .presentation-workspaces/auto
+python -m examples.autonomous_deck --root .presentation-workspaces/baseline --classic
+```
+
+两组使用同一份九页模拟提案。比较输出目录中的 `answer.pptx`、`design.json` 和 `audit.json`。
+检查 `qa/review-*.png` 中的浏览器与 Office 画面。示例保留草稿状态，不自动批准。
+
+## 先试一次改数
+
+在装有 Python 3.11+、中文字体和 Chrome / Edge 的机器上，从仓库根目录执行
+
+```sh
+python -m pip install -e ".[mcp,render,pdf]"
+python -m examples.weekly_revision
+```
+
+示例把模拟周报中的华南订单从 60 单改成 100 单，超过华东的 80 单。比较输出中的
+`before` 和 `after`，深色标记应移到华南。示例会检查修改是否与重新生成一致，并输出
+可编辑草稿。没有 Office 回读或实际审查时，`complete` 保持为 false。
+
+## 设计方式
+
+用户自己的 AI 负责事实、叙事和审美判断。可以委托整稿选版，也可以逐页决定图层、留白、字号、图文比例与重点。
 工具负责测量、提出有限调整、渲染、原生导出和复核。一个宿主即可完成全流程。
 服务端不需要模型密钥，也不调用模型 API。22 种预设版式仍可按需选用。
 

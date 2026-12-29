@@ -11,10 +11,13 @@ from agentic_presentation.schemas import StrictModel
 
 from .academy import get_reference_styles
 from .allocation import allocate_deck_layouts
+from .art_direction import design_deck
 from .atomic import compose_atomic_slide
 from .atomic_catalog import find_atomic_layouts
 from .atomic_themes import get_theme_tokens
 from .automatic import compose_deck
+from .cases import find_design_cases, forget_design_case, remember_design_case
+from .deck_audit import audit_deck_design
 from .design_grammar import get_composition_advice
 from .direction import design_library, recommend_design
 from .editions import get_art_directions
@@ -23,6 +26,7 @@ from .pages import inspect_slide, put_slide, validate_slide
 from .preflight import preflight_canvas
 from .quality import apply_slide_patch, get_task_status, record_review, validate_deck
 from .rendering import export_pptx, render_deck, render_slide
+from .revision import propose_slide_revision
 from .source import inspect_source, list_assets
 from .visual import analyze_render
 from .workspace import (
@@ -88,6 +92,9 @@ TOOLS = {
     fn.__name__: Tool(fn)
     for fn in (
         get_capabilities,
+        find_design_cases,
+        remember_design_case,
+        forget_design_case,
         find_atomic_layouts,
         get_theme_tokens,
         get_reference_styles,
@@ -96,6 +103,7 @@ TOOLS = {
         compose_atomic_slide,
         design_library,
         recommend_design,
+        design_deck,
         create_presentation_workspace,
         list_assets,
         inspect_source,
@@ -110,7 +118,9 @@ TOOLS = {
         render_slide,
         render_deck,
         analyze_render,
+        audit_deck_design,
         export_pptx,
+        propose_slide_revision,
         apply_slide_patch,
         record_review,
         validate_deck,
